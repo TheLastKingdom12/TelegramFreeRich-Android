@@ -1,0 +1,24 @@
+# Node / Vite
+node_modules/
+build/
+dist/
+*.log
+
+# Android / Gradle
+android/build/
+android/.gradle/
+android/app/build/
+android/app/src/main/assets/www/
+android/sdk/
+android/local.properties
+android/debug.keystore
+*.apk
+*.ap_
+*.aab
+*.idsig
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

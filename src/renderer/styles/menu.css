@@ -1,0 +1,238 @@
+/**
+ * Popovers: dropdown menus, the table bubble menu and the insert palette.
+ */
+
+.popover {
+  position: fixed;
+  z-index: 300;
+  min-width: 210px;
+  max-width: min(360px, calc(100vw - 16px));
+  background: var(--menu);
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 5px;
+  transition: opacity 0.1s ease-out;
+  animation: pop-in 0.12s ease-out;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ─────────────────────────── Menu items ─────────────────────────── */
+
+.menu-list {
+  display: flex;
+  flex-direction: column;
+  max-height: min(420px, calc(100vh - 120px));
+  overflow-y: auto;
+}
+
+.menu-title {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  padding: 6px 10px 4px;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  border-radius: 8px;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.menu-item:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.menu-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.menu-item.active {
+  color: var(--accent);
+}
+
+.menu-item.danger {
+  color: var(--danger);
+}
+
+.menu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  color: var(--icon);
+  flex-shrink: 0;
+}
+
+.menu-item.active .menu-icon,
+.menu-item.danger .menu-icon {
+  color: currentColor;
+}
+
+.menu-label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.menu-note {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.menu-chevron {
+  color: var(--text-muted);
+  display: flex;
+  flex-shrink: 0;
+}
+
+[dir='rtl'] .menu-chevron {
+  transform: scaleX(-1);
+}
+
+.menu-back {
+  color: var(--text-dim);
+  font-weight: 600;
+  border-bottom: 1px solid var(--outline);
+  border-radius: 8px 8px 0 0;
+  margin-bottom: 4px;
+}
+
+[dir='rtl'] .menu-back .menu-icon {
+  transform: scaleX(-1);
+}
+
+.menu-hint {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.menu-check {
+  color: var(--accent);
+  display: flex;
+  flex-shrink: 0;
+}
+
+/* ─────────────────────────── Palette panel ─────────────────────────── */
+
+.popover-palette {
+  padding: 8px;
+  width: 322px;
+}
+
+.palette-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--surface2);
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.palette-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  outline: none;
+  font-size: 13px;
+  user-select: text;
+}
+
+.palette-empty {
+  padding: 22px 8px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* ─────────────────────────── Insert palette ─────────────────────────── */
+
+.palette-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+/* ─────────────────────── Table bubble menu ─────────────────────── */
+
+.table-bubble {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--menu);
+  border: 1px solid var(--outline);
+  border-radius: 11px;
+  box-shadow: var(--shadow);
+}
+
+.table-bubble-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.table-bubble-btn:hover {
+  background: var(--hover);
+}
+
+.table-bubble-btn.danger {
+  color: var(--danger);
+}
+
+.table-bubble-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--outline);
+  margin: 0 2px;
+}
+
+@media (max-width: 720px) {
+  .menu-item {
+    min-height: 40px;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+}

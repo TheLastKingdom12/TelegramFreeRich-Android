@@ -1,0 +1,423 @@
+/**
+ * Live preview panel — a Telegram chat bubble on the chat wallpaper tone.
+ */
+
+.preview {
+  width: 340px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.preview-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--outline);
+  flex-shrink: 0;
+}
+
+.preview-count {
+  margin-inline-start: auto;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 11px;
+}
+
+.preview-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+.preview-empty {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 28px 12px;
+  line-height: 1.6;
+}
+
+.bubble {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.55;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  word-break: break-word;
+}
+
+.bubble > * + * {
+  margin-top: 6px;
+}
+
+.bubble h1 {
+  font-size: 1.45em;
+}
+.bubble h2 {
+  font-size: 1.3em;
+}
+.bubble h3 {
+  font-size: 1.16em;
+}
+.bubble h4,
+.bubble h5,
+.bubble h6 {
+  font-size: 1em;
+}
+
+.bubble a {
+  color: var(--accent);
+}
+
+.bubble code {
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  background: var(--surface2);
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 0.9em;
+}
+
+.bubble pre {
+  background: var(--surface2);
+  border-radius: 8px;
+  padding: 10px;
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  position: relative;
+}
+
+.bubble pre code {
+  background: none;
+  padding: 0;
+}
+
+.pv-lang {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.bubble blockquote {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: 10px;
+}
+
+.bubble blockquote.pv-pullquote {
+  border: none;
+  border-top: 1px solid var(--outline);
+  border-bottom: 1px solid var(--outline);
+  text-align: center;
+  font-style: italic;
+  padding: 8px 12px;
+  color: var(--text-dim);
+}
+
+.bubble blockquote cite {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-style: normal;
+  color: var(--text-muted);
+}
+
+.bubble blockquote cite::before {
+  content: '— ';
+}
+
+.bubble hr {
+  border: none;
+  border-top: 1px solid var(--outline-strong);
+}
+
+.bubble ul,
+.bubble ol {
+  padding-inline-start: 20px;
+}
+
+.bubble table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12.5px;
+}
+
+.bubble th,
+.bubble td {
+  border: 1px solid var(--outline-strong);
+  padding: 4px 7px;
+  text-align: start;
+}
+
+.bubble th {
+  background: var(--surface2);
+}
+
+.bubble img {
+  max-width: 100%;
+  border-radius: 8px;
+  display: block;
+}
+
+.bubble video,
+.bubble audio {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+.bubble footer {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--outline);
+  padding-top: 5px;
+}
+
+.bubble details {
+  border: 1px solid var(--outline);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+.bubble summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.pv-spoiler {
+  background: var(--surface3);
+  color: transparent;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.pv-spoiler:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text-muted) 22%, transparent);
+}
+
+.pv-math,
+.pv-math-inline {
+  font-family: 'Cambria Math', Georgia, serif;
+  color: var(--math);
+}
+
+.pv-math {
+  text-align: center;
+  background: var(--surface2);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.pv-checklist {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.pv-checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.pv-checklist li.done {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.pv-box {
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 12px;
+  text-align: center;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.pv-checklist li.done .pv-box {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  text-decoration: none;
+}
+
+.pv-collage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.pv-collage > * {
+  width: 100%;
+  height: 90px;
+  object-fit: cover;
+  background: var(--surface2);
+}
+
+.pv-slideshow {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.pv-gallery-stage > * {
+  display: block;
+  width: 100%;
+  height: 160px;
+  object-fit: contain;
+  background: var(--surface2);
+}
+
+.pv-gallery-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.pv-gallery-nav:hover {
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.pv-gallery-nav.prev {
+  left: 5px;
+}
+
+.pv-gallery-nav.next {
+  right: 5px;
+}
+
+.pv-gallery-count {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 1px 6px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pv-gallery-dots {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.pv-gallery-dot {
+  width: 5px;
+  height: 5px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+}
+
+.pv-gallery-dot.active {
+  background: #fff;
+}
+
+.pv-gallery-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 100%;
+  overflow: hidden;
+  /* Wide side padding so the text never runs under the ‹ › buttons. */
+  padding: 12px 34px;
+  background: var(--surface2);
+  color: var(--text-dim);
+  text-align: center;
+}
+
+/* A collage cell has no buttons to dodge and far less room — glyph and name
+   only, tight against the edges. */
+.pv-collage .pv-gallery-fallback {
+  padding: 6px;
+  gap: 2px;
+}
+
+.pv-collage .pv-gallery-note {
+  display: none;
+}
+
+.pv-gallery-name {
+  font-size: 11px;
+  word-break: break-all;
+  color: var(--text);
+}
+
+.pv-gallery-glyph {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.pv-gallery-note {
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+.pv-map {
+  background: var(--surface2);
+  border: 1px solid var(--outline);
+  border-radius: 8px;
+  padding: 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+
+/* A media caption — Rich HTML's <figcaption>, with the <cite> it may carry */
+.pv-figure {
+  margin: 0;
+}
+
+.pv-figcaption {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.pv-figcaption cite {
+  display: block;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.pv-figcaption cite::before {
+  content: '— ';
+}

@@ -1,0 +1,524 @@
+/**
+ * Editor surface — Telegram composer typography and block styling.
+ */
+
+.editor-pane .ProseMirror,
+.tfr-editor {
+  min-height: 100%;
+  padding: 14px 20px 28px;
+  outline: none;
+  font-size: 15px;
+  line-height: 1.62;
+  color: var(--text);
+  caret-color: var(--accent);
+  overflow-wrap: break-word;
+  user-select: text;
+}
+
+.tfr-editor > * + * {
+  margin-top: 6px;
+}
+
+/* Placeholder (Placeholder extension) */
+.tfr-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--text-muted);
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
+
+[dir='rtl'] .tfr-editor p.is-editor-empty:first-child::before {
+  float: right;
+}
+
+/* ─────────────────────────── Inline ─────────────────────────── */
+
+.tfr-editor a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  cursor: pointer;
+}
+
+.tfr-editor code {
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  background: var(--surface2);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.tfr-editor mark {
+  background: color-mix(in srgb, var(--warning) 35%, transparent);
+  color: var(--text);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.tfr-editor .tg-spoiler {
+  background: var(--surface3);
+  color: transparent;
+  border-radius: 3px;
+  padding: 0 2px;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.tfr-editor .tg-spoiler:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text-muted) 22%, transparent);
+}
+
+.tfr-editor .tg-math-inline {
+  font-family: 'Cambria Math', Georgia, serif;
+  font-style: italic;
+  color: var(--math);
+}
+
+/* ─────────────────────────── Blocks ─────────────────────────── */
+
+.tfr-editor h1 {
+  font-size: 1.6em;
+  font-weight: 600;
+  margin-top: 14px;
+}
+.tfr-editor h2 {
+  font-size: 1.38em;
+  font-weight: 600;
+  margin-top: 12px;
+}
+.tfr-editor h3 {
+  font-size: 1.22em;
+  font-weight: 600;
+  margin-top: 10px;
+}
+.tfr-editor h4 {
+  font-size: 1.1em;
+  font-weight: 600;
+}
+.tfr-editor h5 {
+  font-size: 1em;
+  font-weight: 600;
+}
+.tfr-editor h6 {
+  font-size: 0.92em;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.tfr-editor blockquote {
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 3px;
+  padding-inline-start: 12px;
+  margin: 8px 0;
+  color: var(--text);
+}
+
+.tfr-editor blockquote.tg-pullquote {
+  border-inline-start: none;
+  text-align: center;
+  font-size: 1.1em;
+  font-style: italic;
+  color: var(--text-dim);
+  padding: 10px 18px;
+  border-top: 1px solid var(--outline);
+  border-bottom: 1px solid var(--outline);
+}
+
+.tfr-editor pre {
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  margin: 8px 0;
+}
+
+.tfr-editor pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+.tfr-editor hr {
+  border: none;
+  border-top: 1px solid var(--outline-strong);
+  margin: 14px 0;
+}
+
+.tfr-editor hr.ProseMirror-selectednode {
+  border-top-color: var(--accent);
+}
+
+.tfr-editor ul,
+.tfr-editor ol {
+  padding-inline-start: 24px;
+  margin: 6px 0;
+}
+
+.tfr-editor li {
+  margin: 2px 0;
+}
+
+.tfr-editor li p {
+  margin: 0;
+}
+
+/* Task list (checklist → sendChecklist) */
+.tfr-editor ul[data-type='taskList'] {
+  list-style: none;
+  padding-inline-start: 2px;
+}
+
+.tfr-editor ul[data-type='taskList'] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.tfr-editor ul[data-type='taskList'] li > label {
+  display: flex;
+  align-items: center;
+  height: 1.62em;
+}
+
+.tfr-editor ul[data-type='taskList'] input[type='checkbox'] {
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  border: 1.6px solid var(--text-muted);
+  border-radius: 5px;
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.tfr-editor ul[data-type='taskList'] input[type='checkbox']:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.tfr-editor ul[data-type='taskList'] input[type='checkbox']:checked::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 1.5px;
+  width: 5px;
+  height: 9px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(42deg);
+}
+
+.tfr-editor ul[data-type='taskList'] li[data-checked='true'] > div {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* Tables */
+.tfr-editor table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 10px 0;
+  table-layout: fixed;
+  overflow: hidden;
+}
+
+.tfr-editor th,
+.tfr-editor td {
+  border: 1px solid var(--outline-strong);
+  padding: 6px 9px;
+  vertical-align: top;
+  position: relative;
+  min-width: 60px;
+}
+
+.tfr-editor th {
+  background: var(--surface2);
+  font-weight: 600;
+  text-align: start;
+}
+
+.tfr-editor .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  pointer-events: none;
+}
+
+.tfr-editor .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--accent);
+}
+
+/* Details */
+.tfr-editor details {
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+
+.tfr-editor summary {
+  font-weight: 600;
+  color: var(--accent);
+  cursor: default;
+  list-style: none;
+}
+
+.tfr-editor summary::marker {
+  content: '';
+}
+
+.tfr-editor .details-content {
+  padding-top: 4px;
+}
+
+/* Footer */
+.tfr-editor footer {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--outline);
+  margin-top: 12px;
+  padding-top: 6px;
+}
+
+/* Math block */
+.tfr-editor .tg-math {
+  font-family: 'Cambria Math', Georgia, serif;
+  text-align: center;
+  color: var(--math);
+  background: var(--surface2);
+  border-radius: 10px;
+  padding: 10px;
+  margin: 8px 0;
+}
+
+/* Media */
+.tfr-editor img {
+  max-width: min(100%, 320px);
+  border-radius: 10px;
+  display: block;
+}
+
+.tfr-editor img.ProseMirror-selectednode,
+.tfr-editor .tg-math.ProseMirror-selectednode,
+.tfr-editor .tg-gallery.ProseMirror-selectednode,
+.tfr-editor .tg-map.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tfr-editor video,
+.tfr-editor audio {
+  max-width: min(100%, 320px);
+  border-radius: 10px;
+  display: block;
+  margin: 6px 0;
+}
+
+/* Gallery — a slideshow steps through one frame at a time, a collage is a grid */
+.tfr-editor .tg-gallery {
+  position: relative;
+  max-width: 340px;
+  margin: 8px 0;
+}
+
+.tfr-editor .tg-gallery-stage {
+  display: grid;
+  gap: 4px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.tfr-editor .tg-gallery[data-kind='collage'] .tg-gallery-stage {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+
+.tfr-editor .tg-gallery-stage > * {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+  background: var(--surface2);
+}
+
+.tfr-editor .tg-gallery[data-kind='collage'] .tg-gallery-stage > * {
+  height: 96px;
+  object-fit: cover;
+}
+
+.tfr-editor .tg-gallery[data-kind='slideshow'] .tg-gallery-stage > * {
+  height: 190px;
+  object-fit: contain;
+}
+
+.tfr-editor .tg-gallery-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  /* Visible enough to be found, quiet enough not to fight the picture. */
+  opacity: 0.65;
+  transition:
+    opacity 0.15s ease,
+    background 0.15s ease;
+}
+
+.tfr-editor .tg-gallery:hover .tg-gallery-nav,
+.tfr-editor .tg-gallery-nav:focus-visible {
+  opacity: 1;
+}
+
+.tfr-editor .tg-gallery-nav:hover {
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.tfr-editor .tg-gallery-nav.prev {
+  left: 6px;
+}
+
+.tfr-editor .tg-gallery-nav.next {
+  right: 6px;
+}
+
+.tfr-editor .tg-gallery-count {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.tfr-editor .tg-gallery-dots {
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
+.tfr-editor .tg-gallery-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+}
+
+.tfr-editor .tg-gallery-dot.active {
+  background: #fff;
+  transform: scale(1.25);
+}
+
+/* A media file the app cannot load — Telegram still renders it once sent */
+.tfr-editor .tg-gallery-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  overflow: hidden;
+  /* Wide side padding so the text never runs under the ‹ › buttons. */
+  padding: 12px 42px;
+  background: var(--surface2);
+  color: var(--text-dim);
+  text-align: center;
+}
+
+/* A collage cell has no buttons to dodge and far less room — glyph and name
+   only, tight against the edges. */
+.tfr-editor .tg-gallery[data-kind='collage'] .tg-gallery-fallback {
+  padding: 6px;
+  gap: 2px;
+}
+
+.tfr-editor .tg-gallery[data-kind='collage'] .tg-gallery-note {
+  display: none;
+}
+
+.tfr-editor .tg-gallery[data-kind='collage'] .tg-gallery-name {
+  font-size: 10.5px;
+}
+
+.tfr-editor .tg-gallery-glyph {
+  font-size: 22px;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.tfr-editor .tg-gallery-name {
+  font-size: 11.5px;
+  word-break: break-all;
+  color: var(--text);
+}
+
+.tfr-editor .tg-gallery-note {
+  font-size: 10.5px;
+  opacity: 0.75;
+}
+
+.tfr-editor .tg-map {
+  background: var(--surface2);
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  padding: 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-dim);
+  max-width: 320px;
+  margin: 8px 0;
+}
+
+/* Gap cursor */
+.tfr-editor .ProseMirror-gapcursor::after {
+  border-top-color: var(--accent);
+}
+
+/* The <cite> a quote carries — drawn from the attribute, so it stays out of the
+   editable text and cannot be half-deleted. */
+.tfr-editor blockquote[data-attribution]:not([data-attribution=''])::after {
+  content: '— ' attr(data-attribution);
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--text-muted);
+}
+
+/* The media caption, drawn from the attribute so it stays out of the text */
+.tfr-editor [data-caption]:not([data-caption=''])::after,
+.tfr-editor .tg-gallery[data-caption]:not([data-caption=''])::after {
+  content: attr(data-caption);
+  display: block;
+  max-width: 340px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
