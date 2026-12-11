@@ -42,6 +42,8 @@ const THEME_KEY = 'tfr-theme';
 const LANG_KEY = 'tfr-lang';
 const EDIT_ID_KEY = 'tfr-edit-id';
 const RTL_KEY = 'tfr-rtl';
+const DRAFT_KEY = 'tfr-draft';
+const MODE_KEY = 'tfr-mode';
 
 /** Draft streaming needs a stable non-zero id so updates animate in place. */
 const DRAFT_ID = 1;
@@ -64,9 +66,10 @@ function Shell({ lang, onLangChange }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [isRtl, setIsRtl] = useState(() => localStorage.getItem(RTL_KEY) === '1');
-  const [html, setHtml] = useState('');
+  const [initialDraft] = useState(() => localStorage.getItem(DRAFT_KEY) || '');
+  const [html, setHtml] = useState(initialDraft);
   const [charCount, setCharCount] = useState(0);
-  const [mode, setMode] = useState('rich');
+  const [mode, setMode] = useState(() => localStorage.getItem(MODE_KEY) || 'rich');
   const [sending, setSending] = useState(false);
 
   const tRef = useRef(t);
@@ -75,6 +78,11 @@ function Shell({ lang, onLangChange }) {
   const handleUpdate = useCallback((nextHtml, text) => {
     setHtml(nextHtml);
     setCharCount(text.length);
+    if (text.trim() || (nextHtml && nextHtml !== '<p></p>')) {
+      localStorage.setItem(DRAFT_KEY, nextHtml);
+    } else {
+      localStorage.removeItem(DRAFT_KEY);
+    }
   }, []);
 
   const editor = useTfrEditor({
@@ -82,7 +90,13 @@ function Shell({ lang, onLangChange }) {
     onUpdate: handleUpdate,
     // Read through the ref so the gallery labels follow a language change.
     t: (key) => tRef.current(key),
+    initialContent: initialDraft,
   });
+
+  useEffect(() => {
+    if (!editor) return;
+    setCharCount(editor.getText().length);
+  }, [editor]);
 
   /* ── persisted preferences ── */
 
@@ -100,6 +114,10 @@ function Shell({ lang, onLangChange }) {
   useEffect(() => {
     localStorage.setItem(RTL_KEY, isRtl ? '1' : '0');
   }, [isRtl]);
+
+  useEffect(() => {
+    localStorage.setItem(MODE_KEY, mode);
+  }, [mode]);
 
   // Removed, not skipped, when it is cleared. Only writing on a non-empty value
   // meant an emptied field came back on the next launch, and "Edit" mode then
@@ -271,6 +289,7 @@ function Shell({ lang, onLangChange }) {
     });
     if (!ok || !editor) return;
     editor.chain().focus().clearContent(true).run();
+    localStorage.removeItem(DRAFT_KEY);
     setHtml('');
     setCharCount(0);
     notify('toast.cleared');

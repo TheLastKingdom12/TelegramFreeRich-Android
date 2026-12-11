@@ -9,6 +9,7 @@
  */
 
 import { Extension, Mark, Node, mergeAttributes } from '@tiptap/core';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { mediaKindForUrl } from '../lib/editor-actions.js';
 import { MEDIA_SCHEMES, safeUrl } from '../../shared/html-serializer.js';
 
@@ -673,5 +674,39 @@ export const MapBlock = Node.create({
         ({ commands }) =>
           commands.insertContent({ type: this.name, attrs }),
     };
+  },
+});
+
+const TRAILING_PARAGRAPH_BLOCKS = new Set([
+  'table',
+  'codeBlock',
+  'details',
+  'mathBlock',
+  'mediaBlock',
+  'galleryBlock',
+  'mapBlock',
+]);
+
+/**
+ * Ensures the document always ends with an editable paragraph when the last
+ * block is a table or other container/atom block, so users are never trapped
+ * inside a table with no way to type after it.
+ */
+export const TrailingParagraph = Extension.create({
+  name: 'trailingParagraph',
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey('trailingParagraph'),
+        appendTransaction(_transactions, _oldState, newState) {
+          const last = newState.doc.lastChild;
+          if (!last || !TRAILING_PARAGRAPH_BLOCKS.has(last.type.name)) return null;
+          const paragraph = newState.schema.nodes.paragraph;
+          if (!paragraph) return null;
+          return newState.tr.insert(newState.doc.content.size, paragraph.create());
+        },
+      }),
+    ];
   },
 });

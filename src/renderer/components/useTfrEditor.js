@@ -39,6 +39,7 @@ import {
   PullQuote,
   QuoteAttribution,
   Spoiler,
+  TrailingParagraph,
 } from './extensions.js';
 import { MEDIA_SCHEMES, safeUrl } from '../../shared/html-serializer.js';
 
@@ -73,7 +74,7 @@ const SafeImage = Image.extend({
  * }} options
  * @returns {import('@tiptap/react').Editor|null}
  */
-export default function useTfrEditor({ placeholder, onUpdate, t }) {
+export default function useTfrEditor({ placeholder, onUpdate, t, initialContent = '' }) {
   return useEditor({
     extensions: [
       StarterKit.configure({
@@ -107,8 +108,9 @@ export default function useTfrEditor({ placeholder, onUpdate, t }) {
       MediaCaption,
       GalleryBlock.configure({ t }),
       MapBlock,
+      TrailingParagraph,
     ],
-    content: '',
+    content: initialContent,
     autofocus: true,
     onUpdate: ({ editor }) => {
       if (onUpdate) onUpdate(editor.getHTML(), editor.getText());
