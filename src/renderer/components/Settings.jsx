@@ -167,7 +167,12 @@ export default function Settings({
       }
       const data = await window.app.testConnection();
       if (data.ok) {
-        setStatus({ text: `✓ @${data.result.username}`, type: 'ok' });
+        const handle =
+          data.result.username ||
+          (Array.isArray(data.result.active_usernames) && data.result.active_usernames[0]) ||
+          data.result.first_name ||
+          'bot';
+        setStatus({ text: `✓ @${handle}`, type: 'ok' });
       } else {
         setStatus({ text: `✗ ${data.description}`, type: 'error' });
       }

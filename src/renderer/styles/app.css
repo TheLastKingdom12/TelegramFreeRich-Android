@@ -564,3 +564,15 @@
     max-height: 88vh;
   }
 }
+
+.dialog-upload-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.dialog-upload-error {
+  font-size: 12px;
+  color: var(--danger);
+}

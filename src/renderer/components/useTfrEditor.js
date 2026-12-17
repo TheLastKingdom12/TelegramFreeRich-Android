@@ -41,28 +41,29 @@ import {
   Spoiler,
   TrailingParagraph,
 } from './extensions.js';
-import { MEDIA_SCHEMES, safeUrl } from '../../shared/html-serializer.js';
+import { resolveMediaPreviewSrc, safeMediaUrl } from '../../shared/html-serializer.js';
 
-/**
- * `Image` with the same URL filter the rest of the app uses.
- *
- * Pasting HTML from a web page brings its `<img>` elements along, and the
- * upstream extension keeps whatever `src` they carry — `file:///etc/passwd`
- * included, which the app's own CSP would then happily load. The serializer
- * drops anything that is not http(s) anyway, so accepting it here only ever
- * produced an image in the editor that the message would not contain.
- */
 const SafeImage = Image.extend({
   parseHTML() {
     return [
       {
         tag: this.options.allowBase64 ? 'img[src]' : 'img[src]:not([src^="data:"])',
         getAttrs: (el) => {
-          const src = safeUrl(el.getAttribute('src'), MEDIA_SCHEMES);
+          const src = safeMediaUrl(el.getAttribute('src'));
           return src ? { src } : false;
         },
       },
     ];
+  },
+
+  addNodeView() {
+    return ({ node }) => {
+      const img = document.createElement('img');
+      img.src = resolveMediaPreviewSrc(node.attrs.src || '');
+      if (node.attrs.alt) img.alt = node.attrs.alt;
+      if (node.attrs.title) img.title = node.attrs.title;
+      return { dom: img };
+    };
   },
 });
 

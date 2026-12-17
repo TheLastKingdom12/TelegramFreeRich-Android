@@ -71,6 +71,7 @@ export function initAppBridge() {
       loadSettings: () => callAndroidAsync('load-settings', {}),
       testConnection: () => callAndroidAsync('tg-test', {}),
       testProxy: () => callAndroidAsync('proxy-test', {}),
+      pickMedia: (accept = 'image/*,video/*') => callAndroidAsync('pick-media', { accept }),
     };
     return;
   }

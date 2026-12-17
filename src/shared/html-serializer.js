@@ -70,6 +70,59 @@ const BLOCK_MAP = {
 export const LINK_SCHEMES = ['http:', 'https:', 'mailto:', 'tel:', 'tg:'];
 export const MEDIA_SCHEMES = ['http:', 'https:'];
 
+/** Bot API 10.2–10.5 local media reference scheme used with `InputRichMessage.media`. */
+export const TG_MEDIA_RE = /^tg:\/\/(photo|video|audio|document)\?id=([A-Za-z0-9_-]{1,64})$/;
+
+/**
+ * Keep a media URL when it is either http(s) or a Bot API 10.2+ `tg://<kind>?id=<id>` ref.
+ * @param {string} raw
+ * @returns {string}
+ */
+export function safeMediaUrl(raw) {
+  const url = String(raw || '').trim();
+  if (!url) return '';
+  if (TG_MEDIA_RE.test(url)) return url;
+  return safeUrl(url, MEDIA_SCHEMES);
+}
+
+/**
+ * Convert a Bot API 10.2+ `tg://<kind>?id=<id>` reference into a local preview URL
+ * served by the Android WebView asset handler.
+ * @param {string} url
+ * @returns {string}
+ */
+export function resolveMediaPreviewSrc(url) {
+  const m = String(url || '').match(TG_MEDIA_RE);
+  if (!m) return url;
+  return `https://appassets.androidplatform.net/__local_media/${m[2]}`;
+}
+
+/**
+ * Extract unique Bot API 10.2+ `InputRichMessageMedia` entries referenced in Rich HTML.
+ * @param {string} html
+ * @returns {Array<{ id: string, media: { type: string, media: string } }>}
+ */
+export function extractAttachedMedia(html) {
+  const str = String(html || '');
+  const re = /tg:\/\/(photo|video|audio|document)\?id=([A-Za-z0-9_-]{1,64})/g;
+  const seen = new Set();
+  const list = [];
+  let match;
+  while ((match = re.exec(str)) !== null) {
+    const [, kind, id] = match;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    list.push({
+      id,
+      media: {
+        type: kind,
+        media: `attach://${id}`,
+      },
+    });
+  }
+  return list;
+}
+
 /**
  * Escape text for HTML output.
  * @param {string} text
@@ -273,7 +326,7 @@ function nodeToHtml(node, state, inlineOnly) {
   }
 
   if (tag === 'IMG') {
-    const src = safeUrl(el.getAttribute('src') || '', MEDIA_SCHEMES);
+    const src = safeMediaUrl(el.getAttribute('src') || '');
     if (!src) return '';
     state.blocks += 1;
     state.media += 1;
@@ -281,7 +334,7 @@ function nodeToHtml(node, state, inlineOnly) {
   }
 
   if (tag === 'VIDEO' || tag === 'AUDIO') {
-    const src = safeUrl(el.getAttribute('src') || '', MEDIA_SCHEMES);
+    const src = safeMediaUrl(el.getAttribute('src') || '');
     if (!src) return '';
     state.blocks += 1;
     state.media += 1;
@@ -296,6 +349,7 @@ function nodeToHtml(node, state, inlineOnly) {
       return `<tg-math-block>${escapeText(formula)}</tg-math-block>`;
     }
     if (el.classList.contains('tg-gallery')) return galleryToHtml(el, state);
+    if (el.classList.contains('tg-button-row')) return buttonRowToHtml(el, state);
     if (el.classList.contains('tg-map')) {
       const lat = parseFloat(el.getAttribute('data-lat'));
       const lon = parseFloat(el.getAttribute('data-lon'));
@@ -434,27 +488,65 @@ function galleryToHtml(el, state) {
       ? listed
       : Array.from(el.querySelectorAll('img')).map((img) => img.getAttribute('src') || '')
   )
-    .map((src) => safeUrl(src, MEDIA_SCHEMES))
+    .map((src) => safeMediaUrl(src))
     .filter(Boolean);
 
   if (!sources.length) return '';
   const wrapper = el.getAttribute('data-kind') === 'collage' ? 'tg-collage' : 'tg-slideshow';
   state.blocks += 1;
   state.media += sources.length;
-  const images = sources.map((src) => `<img src="${escapeAttr(src)}"/>`).join('');
-  return `<${wrapper}>${images}${figcaptionOf(el)}</${wrapper}>`;
+  const items = sources
+    .map((src) =>
+      src.startsWith('tg://video?')
+        ? `<video src="${escapeAttr(src)}"></video>`
+        : `<img src="${escapeAttr(src)}"/>`,
+    )
+    .join('');
+  return `<${wrapper}>${items}${figcaptionOf(el)}</${wrapper}>`;
+}
+
+/**
+ * Serialize a Bot API 10.3+ interactive button row (`<tg-button-row>`).
+ * @param {Element} el
+ * @param {object} state
+ * @returns {string}
+ */
+function buttonRowToHtml(el, state) {
+  const label = (el.getAttribute('data-label') || el.textContent || '').trim();
+  const btnType = el.getAttribute('data-btn-type') === 'copy_text' ? 'copy_text' : 'url';
+  const style = ['primary', 'success', 'danger'].includes(el.getAttribute('data-style'))
+    ? ` style="${el.getAttribute('data-style')}"`
+    : '';
+  const align = ['left', 'center', 'right'].includes(el.getAttribute('data-align'))
+    ? ` align="${el.getAttribute('data-align')}"`
+    : ' align="center"';
+  if (!label) return '';
+
+  if (btnType === 'copy_text') {
+    const text = (el.getAttribute('data-url') || '').trim();
+    if (!text) return '';
+    state.blocks += 1;
+    return `<tg-button-row${align}><tg-button type="copy_text"${style} text="${escapeAttr(text)}">${escapeText(label)}</tg-button></tg-button-row>`;
+  }
+
+  const url = safeUrl(el.getAttribute('data-url') || '', LINK_SCHEMES);
+  if (!url) return '';
+  state.blocks += 1;
+  return `<tg-button-row${align}><tg-button type="url"${style} url="${escapeAttr(url)}">${escapeText(label)}</tg-button></tg-button-row>`;
 }
 
 /* ═══════════════════════════ Request bodies ═══════════════════════════ */
 
 /**
- * Build the `InputRichMessage` object.
+ * Build the `InputRichMessage` object (Bot API 10.5).
  * @param {string} html
- * @param {{ isRtl?: boolean, skipEntityDetection?: boolean }} [options]
+ * @param {{ isRtl?: boolean, skipEntityDetection?: boolean, media?: Array }} [options]
  * @returns {object}
  */
 export function buildInputRichMessage(html, options = {}) {
   const richMessage = { html };
+  const media = options.media || extractAttachedMedia(html);
+  if (media && media.length > 0) richMessage.media = media;
   if (options.isRtl) richMessage.is_rtl = true;
   if (options.skipEntityDetection) richMessage.skip_entity_detection = true;
   return richMessage;

@@ -62,6 +62,8 @@
   "media.locationPrompt": "عرض و طول جغرافیایی",
   "media.photoOrVideo": "عکس یا ویدیو",
   "media.photoOrVideoNote": "دو مورد یا بیشتر، اسلایدشو می‌شود",
+  "media.pickFromDevice": "انتخاب از فایل‌های دستگاه",
+  "media.attaching": "در حال آماده‌سازی…",
   "palette.empty": "چیزی پیدا نشد",
   "palette.search": "جست‌وجوی بلوک و قالب‌بندی",
   "preview.blocks": "{count} بلوک",

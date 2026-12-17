@@ -39,12 +39,16 @@ export function DialogProvider({ children }) {
   const [value, setValue] = useState('');
   const [linkText, setLinkText] = useState('');
   const [linkUrl, setLinkUrl] = useState('');
+  const [picking, setPicking] = useState(false);
+  const [pickError, setPickError] = useState('');
   const firstFieldRef = useRef(null);
 
   const askText = useCallback(
     (options = {}) =>
       new Promise((resolve) => {
         setValue(options.value || '');
+        setPicking(false);
+        setPickError('');
         setDialog({ kind: 'text', options, resolve });
       }),
     [],
@@ -138,19 +142,50 @@ export function DialogProvider({ children }) {
             </div>
 
             {dialog.kind === 'text' && (
-              <input
-                ref={firstFieldRef}
-                className="dialog-input"
-                type="text"
-                value={value}
-                placeholder={
-                  dialog.options.placeholderKey
-                    ? t(dialog.options.placeholderKey)
-                    : dialog.options.placeholder || ''
-                }
-                onChange={(event) => setValue(event.target.value)}
-                onKeyDown={(event) => event.key === 'Enter' && accept()}
-              />
+              <>
+                <input
+                  ref={firstFieldRef}
+                  className="dialog-input"
+                  type="text"
+                  value={value}
+                  placeholder={
+                    dialog.options.placeholderKey
+                      ? t(dialog.options.placeholderKey)
+                      : dialog.options.placeholder || ''
+                  }
+                  onChange={(event) => setValue(event.target.value)}
+                  onKeyDown={(event) => event.key === 'Enter' && !picking && accept()}
+                />
+                {dialog.options.mediaAccept && window.app && window.app.pickMedia && (
+                  <div className="dialog-upload-row">
+                    <button
+                      type="button"
+                      className="dialog-btn"
+                      disabled={picking}
+                      onClick={async () => {
+                        setPicking(true);
+                        setPickError('');
+                        try {
+                          const res = await window.app.pickMedia(dialog.options.mediaAccept);
+                          if (res && res.ok && res.url) {
+                            setValue((prev) =>
+                              prev.trim() ? `${prev.trim()}, ${res.url}` : res.url,
+                            );
+                          } else if (res && !res.cancelled) {
+                            setPickError(res.description || t('toast.networkError'));
+                          }
+                        } catch {
+                          setPickError(t('toast.networkError'));
+                        }
+                        setPicking(false);
+                      }}
+                    >
+                      {picking ? t('media.attaching') : t('media.pickFromDevice')}
+                    </button>
+                    {pickError && <div className="dialog-upload-error">{pickError}</div>}
+                  </div>
+                )}
+              </>
             )}
 
             {dialog.kind === 'link' && (

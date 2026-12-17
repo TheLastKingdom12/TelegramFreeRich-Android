@@ -10,6 +10,7 @@
 import { useMemo, useState } from 'react';
 import { BlockType, InlineType } from '../../shared/block-types.js';
 import { parseAllBlocks } from '../../shared/block-parser.js';
+import { resolveMediaPreviewSrc } from '../../shared/html-serializer.js';
 import { CloseIcon } from './Icons.jsx';
 import { useI18n } from '../i18n/index.js';
 import { mediaKindForUrl } from '../lib/editor-actions.js';
@@ -39,13 +40,14 @@ function GalleryMedia({ url }) {
     );
   }
 
+  const src = resolveMediaPreviewSrc(url);
   if (kind === 'video') {
-    return <video src={url} controls preload="metadata" onError={() => setFailed(true)} />;
+    return <video src={src} controls preload="metadata" onError={() => setFailed(true)} />;
   }
   if (kind === 'audio') {
-    return <audio src={url} controls onError={() => setFailed(true)} />;
+    return <audio src={src} controls onError={() => setFailed(true)} />;
   }
-  return <img src={url} alt="" onError={() => setFailed(true)} />;
+  return <img src={src} alt="" onError={() => setFailed(true)} />;
 }
 
 /**
@@ -307,7 +309,7 @@ function renderBlock(block, index) {
     case BlockType.PHOTO:
       return block.url ? (
         <figure key={key} className="pv-figure">
-          <img src={block.url} alt={block.caption || ''} />
+          <img src={resolveMediaPreviewSrc(block.url)} alt={block.caption || ''} />
           <Figcaption caption={block.caption} credit={block.credit} />
         </figure>
       ) : null;
@@ -315,7 +317,7 @@ function renderBlock(block, index) {
     case BlockType.VIDEO:
       return block.url ? (
         <figure key={key} className="pv-figure">
-          <video src={block.url} controls />
+          <video src={resolveMediaPreviewSrc(block.url)} controls />
           <Figcaption caption={block.caption} credit={block.credit} />
         </figure>
       ) : null;
@@ -323,7 +325,7 @@ function renderBlock(block, index) {
     case BlockType.AUDIO:
       return block.url ? (
         <figure key={key} className="pv-figure">
-          <audio src={block.url} controls />
+          <audio src={resolveMediaPreviewSrc(block.url)} controls />
           <Figcaption caption={block.caption} credit={block.credit} />
         </figure>
       ) : null;

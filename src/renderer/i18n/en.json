@@ -62,6 +62,8 @@
   "media.locationPrompt": "Latitude, longitude",
   "media.photoOrVideo": "Photo or video",
   "media.photoOrVideoNote": "two or more make a slideshow",
+  "media.pickFromDevice": "Pick from device files",
+  "media.attaching": "Attaching…",
   "palette.empty": "Nothing matches",
   "palette.search": "Search blocks and formatting",
   "preview.blocks": "{count} blocks",

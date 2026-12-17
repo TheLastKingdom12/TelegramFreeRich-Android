@@ -10,10 +10,10 @@
 
 import { BlockType } from './block-types.js';
 import { hasFormatting, parseInlineSegments, segmentsToText } from './inline-parser.js';
-import { MEDIA_SCHEMES, safeUrl } from './html-serializer.js';
+import { safeMediaUrl } from './html-serializer.js';
 
 /** Media the message cannot carry should not render in a preview of it. */
-const mediaUrl = (raw) => safeUrl(raw || '', MEDIA_SCHEMES);
+const mediaUrl = (raw) => safeMediaUrl(raw || '');
 
 /**
  * Map of DOM tag names to BlockType constants.

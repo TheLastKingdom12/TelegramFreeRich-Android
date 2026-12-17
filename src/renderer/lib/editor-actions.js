@@ -345,6 +345,9 @@ const AUDIO_EXT = /\.(mp3|ogg|oga|wav|m4a|flac|opus|aac)(\?|#|$)/i;
  * @returns {'video'|'audio'|'photo'}
  */
 export function mediaKindForUrl(url) {
+  if (/^tg:\/\/video\?id=/i.test(url)) return 'video';
+  if (/^tg:\/\/audio\?id=/i.test(url)) return 'audio';
+  if (/^tg:\/\/photo\?id=/i.test(url)) return 'photo';
   if (VIDEO_EXT.test(url)) return 'video';
   if (AUDIO_EXT.test(url)) return 'audio';
   return 'photo';
@@ -410,6 +413,7 @@ export const MEDIA_ACTIONS = [
       const raw = await ctx.askText({
         titleKey: 'media.photoOrVideo',
         placeholder: 'https://a.jpg, https://b.mp4',
+        mediaAccept: 'image/*,video/*',
       });
       if (!raw) return;
       const urls = parseUrlList(raw);
@@ -436,6 +440,7 @@ export const MEDIA_ACTIONS = [
       const raw = await ctx.askText({
         titleKey: 'media.audioFile',
         placeholder: 'https://example.com/song.mp3',
+        mediaAccept: 'audio/*',
       });
       if (!raw) return;
       const [url] = parseUrlList(raw);

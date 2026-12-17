@@ -17,7 +17,7 @@
 ---
 
 Android port of [Aporis3674/TelegramFreeRich](https://github.com/Aporis3674/TelegramFreeRich).
-Write rich-formatted Telegram messages (headings, quotes, tables, code blocks, spoilers, checklists, collapsibles, formulas) and send them directly via Telegram Bot API 10.1 — no Telegram Premium required.
+Write rich-formatted Telegram messages (headings, quotes, tables, code blocks, spoilers, checklists, collapsibles, formulas) and send them directly via Telegram Bot API 10.5 — no Telegram Premium required.
 
 ---
 
@@ -25,7 +25,7 @@ Write rich-formatted Telegram messages (headings, quotes, tables, code blocks, s
 ## ✨ Features
 
 - **Full Rich Text Editor (TipTap 2 + React 19)** adapted for mobile touchscreens
-- **Bot API 10.1 Support**: headings, blockquotes, collapsibles, tables, code blocks, spoilers, marked text, sub/superscript, checklists, media galleries
+- **Bot API 10.5 Support**: headings, blockquotes, collapsibles, tables, code blocks, spoilers, marked text, sub/superscript, checklists, media galleries, `BotFullInfo` (`getMe`), and native **local photo/video/audio attachments** via `InputRichMessage.media` (`attach://` multipart upload directly to Telegram — no third-party image host needed!)
 - **Live Telegram Preview**: full-screen mobile preview bubble before sending
 - **Bilingual UI**: English & Persian (`fa` with full RTL support)
 - **Dark & Light Themes**: Telegram Night & Day palettes

@@ -11,7 +11,7 @@
 import { Extension, Mark, Node, mergeAttributes } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { mediaKindForUrl } from '../lib/editor-actions.js';
-import { MEDIA_SCHEMES, safeUrl } from '../../shared/html-serializer.js';
+import { resolveMediaPreviewSrc, safeMediaUrl } from '../../shared/html-serializer.js';
 
 /* ─────────────────────── Gallery node view helpers ─────────────────────── */
 
@@ -72,7 +72,7 @@ function fallbackTile(url, t) {
 function mediaTile(url, t) {
   const kind = mediaKindForUrl(url);
   const el = document.createElement(kind === 'photo' ? 'img' : kind);
-  el.src = url;
+  el.src = resolveMediaPreviewSrc(url);
   if (kind !== 'photo') {
     el.controls = true;
     el.preload = 'metadata';
@@ -452,11 +452,11 @@ export const MediaBlock = Node.create({
       // not show media the serializer will drop.
       {
         tag: 'video[src]',
-        getAttrs: (el) => ({ kind: 'video', src: safeUrl(el.getAttribute('src'), MEDIA_SCHEMES) }),
+        getAttrs: (el) => ({ kind: 'video', src: safeMediaUrl(el.getAttribute('src')) }),
       },
       {
         tag: 'audio[src]',
-        getAttrs: (el) => ({ kind: 'audio', src: safeUrl(el.getAttribute('src'), MEDIA_SCHEMES) }),
+        getAttrs: (el) => ({ kind: 'audio', src: safeMediaUrl(el.getAttribute('src')) }),
       },
     ];
   },
@@ -471,6 +471,18 @@ export const MediaBlock = Node.create({
         class: `tg-${tag}`,
       }),
     ];
+  },
+
+  addNodeView() {
+    return ({ node }) => {
+      const tag = node.attrs.kind === 'audio' ? 'audio' : 'video';
+      const el = document.createElement(tag);
+      el.className = `tg-${tag}`;
+      el.controls = true;
+      el.preload = 'metadata';
+      el.src = resolveMediaPreviewSrc(node.attrs.src || '');
+      return { dom: el };
+    };
   },
 
   addCommands() {
@@ -511,7 +523,7 @@ export const GalleryBlock = Node.create({
         parseHTML: (el) =>
           (el.getAttribute('data-images') || '')
             .split(',')
-            .map((src) => safeUrl(src.trim(), MEDIA_SCHEMES))
+            .map((src) => safeMediaUrl(src.trim()))
             .filter(Boolean),
         renderHTML: (attrs) => ({ 'data-images': (attrs.images || []).join(',') }),
       },

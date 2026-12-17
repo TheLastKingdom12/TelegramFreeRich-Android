@@ -3,10 +3,12 @@ package com.aporis.telegramfreerich;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -16,10 +18,15 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -31,8 +38,11 @@ import java.net.PasswordAuthentication;
 import java.net.Proxy;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -42,13 +52,18 @@ public class MainActivity extends Activity {
 
     private static final String ASSET_HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + ASSET_HOST + "/index.html";
+    private static final String LOCAL_MEDIA_PREFIX = "/__local_media/";
     private static final String PREFS_NAME = "tfr_prefs";
+    private static final String MEDIA_PREFS_NAME = "tfr_media_meta";
     private static final String TELEGRAM_BASE = "https://api.telegram.org/";
+    private static final int REQ_PICK_MEDIA = 1001;
+    private static final long MAX_MEDIA_BYTES = 50L * 1024L * 1024L;
 
     private static final Pattern TOKEN_PATTERN = Pattern.compile("^\\d+:[A-Za-z0-9_-]{35,}$");
     private static final Pattern CHAT_NUM_PATTERN = Pattern.compile("^-?\\d+$");
     private static final Pattern CHAT_USER_PATTERN = Pattern.compile("^@[\\w]{5,}$");
     private static final Pattern BUSINESS_ID_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{4,128}$");
+    private static final Pattern MEDIA_ID_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
     private static final Set<String> ALLOWED_METHODS = new HashSet<>(Arrays.asList(
             "sendRichMessage",
             "sendRichMessageDraft",
@@ -59,7 +74,10 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private SharedPreferences prefs;
+    private SharedPreferences mediaPrefs;
     private final ExecutorService executor = Executors.newCachedThreadPool();
+    private String pendingPickCallbackId;
+    private int mediaSeq = 1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,6 +90,7 @@ public class MainActivity extends Activity {
         }
 
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        mediaPrefs = getSharedPreferences(MEDIA_PREFS_NAME, MODE_PRIVATE);
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#212d3b"));
@@ -94,6 +113,9 @@ public class MainActivity extends Activity {
                     String path = uri.getPath();
                     if (path == null || path.equals("/") || path.isEmpty()) {
                         path = "/index.html";
+                    }
+                    if (path.startsWith(LOCAL_MEDIA_PREFIX)) {
+                        return serveLocalMedia(path.substring(LOCAL_MEDIA_PREFIX.length()));
                     }
                     String assetPath = "www" + path;
                     try {
@@ -128,6 +150,213 @@ public class MainActivity extends Activity {
         webView.loadUrl(START_URL);
     }
 
+    private File getMediaDir() {
+        File dir = new File(getCacheDir(), "tfr_media");
+        if (!dir.exists()) dir.mkdirs();
+        return dir;
+    }
+
+    private WebResourceResponse serveLocalMedia(String id) {
+        if (!MEDIA_ID_PATTERN.matcher(id).matches()) {
+            return new WebResourceResponse("text/plain", "UTF-8", null);
+        }
+        File f = new File(getMediaDir(), id);
+        if (!f.exists() || !f.isFile()) {
+            return new WebResourceResponse("text/plain", "UTF-8", null);
+        }
+        String mime = mediaPrefs.getString(id + "_mime", "application/octet-stream");
+        try {
+            return new WebResourceResponse(mime, null, new FileInputStream(f));
+        } catch (IOException e) {
+            return new WebResourceResponse("text/plain", "UTF-8", null);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_PICK_MEDIA) return;
+        final String callbackId = pendingPickCallbackId;
+        pendingPickCallbackId = null;
+        if (callbackId == null) return;
+
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            JSONObject cancelled = new JSONObject();
+            try {
+                cancelled.put("ok", false);
+                cancelled.put("cancelled", true);
+            } catch (JSONException ignored) {
+            }
+            deliverBridgeResult(callbackId, cancelled);
+            return;
+        }
+
+        final Uri fileUri = data.getData();
+        executor.execute(() -> {
+            JSONObject result = cacheLocalMedia(fileUri);
+            deliverBridgeResult(callbackId, result);
+        });
+    }
+
+    private void launchMediaPicker(String callbackId, String accept) {
+        if (pendingPickCallbackId != null) {
+            deliverBridgeResult(callbackId, errorJson("File picker already open"));
+            return;
+        }
+        pendingPickCallbackId = callbackId;
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        if (accept != null && accept.contains(",")) {
+            String[] mimeTypes = accept.split(",");
+            for (int i = 0; i < mimeTypes.length; i++) {
+                mimeTypes[i] = mimeTypes[i].trim();
+            }
+            intent.setType("*/*");
+            intent.putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes);
+        } else {
+            intent.setType((accept != null && !accept.isEmpty()) ? accept : "*/*");
+        }
+        try {
+            startActivityForResult(Intent.createChooser(intent, "Select media"), REQ_PICK_MEDIA);
+        } catch (Exception e) {
+            pendingPickCallbackId = null;
+            deliverBridgeResult(callbackId, errorJson(e.getMessage() != null ? e.getMessage() : "Cannot open file picker"));
+        }
+    }
+
+    private JSONObject cacheLocalMedia(Uri uri) {
+        String displayName = "media.bin";
+        long fileSize = -1;
+        try (Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (nameIdx >= 0) {
+                    String n = cursor.getString(nameIdx);
+                    if (n != null && !n.trim().isEmpty()) displayName = n.trim();
+                }
+                int sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE);
+                if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) {
+                    fileSize = cursor.getLong(sizeIdx);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+
+        if (fileSize > MAX_MEDIA_BYTES) {
+            return errorJson("File exceeds Telegram Bot API 50 MB limit");
+        }
+
+        String mimeType = getContentResolver().getType(uri);
+        if (mimeType == null || mimeType.isEmpty()) {
+            mimeType = mimeTypeFor(displayName.toLowerCase());
+        }
+
+        String kind = kindForMimeOrName(mimeType, displayName);
+        String id = "m_" + System.currentTimeMillis() + "_" + (mediaSeq++);
+        File dest = new File(getMediaDir(), id);
+
+        long written = 0;
+        try (InputStream is = getContentResolver().openInputStream(uri);
+             OutputStream os = new FileOutputStream(dest)) {
+            if (is == null) return errorJson("Cannot read selected file");
+            byte[] buf = new byte[16384];
+            int read;
+            while ((read = is.read(buf)) != -1) {
+                written += read;
+                if (written > MAX_MEDIA_BYTES) {
+                    dest.delete();
+                    return errorJson("File exceeds Telegram Bot API 50 MB limit");
+                }
+                os.write(buf, 0, read);
+            }
+        } catch (Exception e) {
+            dest.delete();
+            return errorJson(e.getMessage() != null ? e.getMessage() : "Failed to read file");
+        }
+
+        mediaPrefs.edit()
+                .putString(id + "_name", displayName)
+                .putString(id + "_mime", mimeType)
+                .putString(id + "_kind", kind)
+                .apply();
+
+        try {
+            JSONObject res = new JSONObject();
+            res.put("ok", true);
+            res.put("id", id);
+            res.put("kind", kind);
+            res.put("url", "tg://" + kind + "?id=" + id);
+            res.put("name", displayName);
+            res.put("mimeType", mimeType);
+            return res;
+        } catch (JSONException e) {
+            return errorJson("JSON error");
+        }
+    }
+
+    private static String kindForMimeOrName(String mime, String name) {
+        String lowerMime = mime != null ? mime.toLowerCase() : "";
+        String lowerName = name != null ? name.toLowerCase() : "";
+        if (lowerMime.startsWith("video/") || lowerName.endsWith(".mp4") || lowerName.endsWith(".mov") || lowerName.endsWith(".webm") || lowerName.endsWith(".mkv")) {
+            return "video";
+        }
+        if (lowerMime.startsWith("audio/") || lowerName.endsWith(".mp3") || lowerName.endsWith(".ogg") || lowerName.endsWith(".m4a") || lowerName.endsWith(".wav") || lowerName.endsWith(".flac") || lowerName.endsWith(".opus")) {
+            return "audio";
+        }
+        if (lowerMime.startsWith("image/") || lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg") || lowerName.endsWith(".png") || lowerName.endsWith(".webp") || lowerName.endsWith(".gif")) {
+            return "photo";
+        }
+        return "document";
+    }
+
+    private void deliverBridgeResult(final String callbackId, final JSONObject result) {
+        if (webView == null) return;
+        final String out = result.toString();
+        webView.post(() -> {
+            String js = "window.__tfrAndroidCallback("
+                    + JSONObject.quote(callbackId) + ","
+                    + JSONObject.quote(out) + ")";
+            webView.evaluateJavascript(js, null);
+        });
+    }
+
+    private HttpURLConnection openConnectionWithProxy(String urlStr) throws IOException {
+        URL url = new URL(urlStr);
+        String mode = prefs.getString("proxy_mode", "system");
+        if ("direct".equals(mode)) {
+            return (HttpURLConnection) url.openConnection(Proxy.NO_PROXY);
+        }
+        if ("manual".equals(mode)) {
+            String scheme = prefs.getString("proxy_scheme", "socks5");
+            String host = prefs.getString("proxy_host", "127.0.0.1");
+            int port = prefs.getInt("proxy_port", 10808);
+            Proxy.Type type = scheme.startsWith("socks") ? Proxy.Type.SOCKS : Proxy.Type.HTTP;
+            final String user = prefs.getString("proxy_user", "");
+            final String pass = prefs.getString("proxy_pass", "");
+            if (!user.isEmpty()) {
+                Authenticator.setDefault(new Authenticator() {
+                    @Override
+                    protected PasswordAuthentication getPasswordAuthentication() {
+                        return new PasswordAuthentication(user, pass.toCharArray());
+                    }
+                });
+            }
+            Proxy proxy = new Proxy(type, new InetSocketAddress(host, port));
+            return (HttpURLConnection) url.openConnection(proxy);
+        }
+        return (HttpURLConnection) url.openConnection();
+    }
+
+    private JSONObject errorJson(String message) {
+        JSONObject obj = new JSONObject();
+        try {
+            obj.put("ok", false);
+            obj.put("description", message);
+        } catch (JSONException ignored) {
+        }
+        return obj;
+    }
+
     @Override
     public void onBackPressed() {
         if (webView != null && webView.canGoBack()) {
@@ -154,6 +383,14 @@ public class MainActivity extends Activity {
         if (path.endsWith(".svg")) return "image/svg+xml";
         if (path.endsWith(".png")) return "image/png";
         if (path.endsWith(".jpg") || path.endsWith(".jpeg")) return "image/jpeg";
+        if (path.endsWith(".webp")) return "image/webp";
+        if (path.endsWith(".gif")) return "image/gif";
+        if (path.endsWith(".mp4")) return "video/mp4";
+        if (path.endsWith(".webm")) return "video/webm";
+        if (path.endsWith(".mp3")) return "audio/mpeg";
+        if (path.endsWith(".ogg") || path.endsWith(".oga")) return "audio/ogg";
+        if (path.endsWith(".wav")) return "audio/wav";
+        if (path.endsWith(".m4a")) return "audio/mp4";
         if (path.endsWith(".woff2")) return "font/woff2";
         if (path.endsWith(".woff")) return "font/woff";
         return "application/octet-stream";
@@ -163,6 +400,18 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void callAsync(final String callbackId, final String action, final String payloadJson) {
+            if ("pick-media".equals(action)) {
+                String accept = "*/*";
+                try {
+                    if (payloadJson != null && !payloadJson.isEmpty()) {
+                        accept = new JSONObject(payloadJson).optString("accept", "*/*");
+                    }
+                } catch (JSONException ignored) {
+                }
+                final String finalAccept = accept;
+                runOnUiThread(() -> launchMediaPicker(callbackId, finalAccept));
+                return;
+            }
             executor.execute(() -> {
                 JSONObject result;
                 try {
@@ -173,13 +422,7 @@ public class MainActivity extends Activity {
                 } catch (Exception e) {
                     result = errorJson(e.getMessage() != null ? e.getMessage() : "Bridge error");
                 }
-                final String out = result.toString();
-                webView.post(() -> {
-                    String js = "window.__tfrAndroidCallback("
-                            + JSONObject.quote(callbackId) + ","
-                            + JSONObject.quote(out) + ")";
-                    webView.evaluateJavascript(js, null);
-                });
+                deliverBridgeResult(callbackId, result);
             });
         }
 
@@ -288,10 +531,110 @@ public class MainActivity extends Activity {
             if (body == null) return errorJson("Invalid request body");
 
             try {
-                return tgRequest(TELEGRAM_BASE + "bot" + token + "/" + method, body.toString());
+                List<String> attachIds = extractAttachIds(body);
+                String url = TELEGRAM_BASE + "bot" + token + "/" + method;
+                if (!attachIds.isEmpty()) {
+                    return tgMultipartRequest(url, body, attachIds);
+                }
+                return tgRequest(url, body.toString());
             } catch (Exception e) {
                 return errorJson(e.getMessage() != null ? e.getMessage() : "Network error");
             }
+        }
+
+        private List<String> extractAttachIds(JSONObject body) {
+            List<String> ids = new ArrayList<>();
+            JSONObject rm = body.optJSONObject("rich_message");
+            if (rm == null) return ids;
+            JSONArray media = rm.optJSONArray("media");
+            if (media == null) return ids;
+            for (int i = 0; i < media.length(); i++) {
+                JSONObject item = media.optJSONObject(i);
+                if (item == null) continue;
+                JSONObject m = item.optJSONObject("media");
+                if (m == null) continue;
+                String ref = m.optString("media", "");
+                if (ref.startsWith("attach://")) {
+                    String id = ref.substring("attach://".length());
+                    if (MEDIA_ID_PATTERN.matcher(id).matches() && !ids.contains(id)) {
+                        ids.add(id);
+                    }
+                }
+            }
+            return ids;
+        }
+
+        private JSONObject tgMultipartRequest(String urlStr, JSONObject body, List<String> attachIds)
+                throws IOException, JSONException {
+            String boundary = "----TfrBotApi105_" + System.currentTimeMillis();
+            ByteArrayOutputStream fieldsBuf = new ByteArrayOutputStream();
+
+            Iterator<String> keys = body.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                Object val = body.get(key);
+                if (val == null || val == JSONObject.NULL) continue;
+                String strVal = val.toString();
+                String part = "--" + boundary + "\r\n"
+                        + "Content-Disposition: form-data; name=\"" + key + "\"\r\n\r\n"
+                        + strVal + "\r\n";
+                fieldsBuf.write(part.getBytes(StandardCharsets.UTF_8));
+            }
+            byte[] fieldsBytes = fieldsBuf.toByteArray();
+
+            List<File> files = new ArrayList<>();
+            List<byte[]> fileHeaders = new ArrayList<>();
+            long totalLen = fieldsBytes.length;
+            byte[] crlf = "\r\n".getBytes(StandardCharsets.UTF_8);
+
+            for (String id : attachIds) {
+                File f = new File(getMediaDir(), id);
+                if (!f.exists() || !f.isFile()) {
+                    return errorJson("Cached media file not found: " + id + ". Please re-select the file.");
+                }
+                String name = mediaPrefs.getString(id + "_name", id + ".bin").replace("\"", "_");
+                String mime = mediaPrefs.getString(id + "_mime", "application/octet-stream");
+                byte[] hdr = ("--" + boundary + "\r\n"
+                        + "Content-Disposition: form-data; name=\"" + id + "\"; filename=\"" + name + "\"\r\n"
+                        + "Content-Type: " + mime + "\r\n\r\n").getBytes(StandardCharsets.UTF_8);
+                files.add(f);
+                fileHeaders.add(hdr);
+                totalLen += hdr.length + f.length() + crlf.length;
+            }
+
+            byte[] endBytes = ("--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8);
+            totalLen += endBytes.length;
+
+            HttpURLConnection conn = openConnectionWithProxy(urlStr);
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setConnectTimeout(20000);
+            conn.setReadTimeout(120000);
+            conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+                conn.setFixedLengthStreamingMode(totalLen);
+            } else {
+                conn.setChunkedStreamingMode(65536);
+            }
+
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(fieldsBytes);
+                byte[] buf = new byte[16384];
+                for (int i = 0; i < files.size(); i++) {
+                    os.write(fileHeaders.get(i));
+                    try (InputStream is = new FileInputStream(files.get(i))) {
+                        int read;
+                        while ((read = is.read(buf)) != -1) {
+                            os.write(buf, 0, read);
+                        }
+                    }
+                    os.write(crlf);
+                }
+                os.write(endBytes);
+                os.flush();
+            }
+
+            return readJsonResponse(conn);
         }
 
         private JSONObject handleTgTest() {
@@ -343,33 +686,7 @@ public class MainActivity extends Activity {
         }
 
         private JSONObject tgRequest(String urlStr, String jsonBody) throws IOException, JSONException {
-            URL url = new URL(urlStr);
-            String mode = prefs.getString("proxy_mode", "system");
-            HttpURLConnection conn;
-
-            if ("direct".equals(mode)) {
-                conn = (HttpURLConnection) url.openConnection(Proxy.NO_PROXY);
-            } else if ("manual".equals(mode)) {
-                String scheme = prefs.getString("proxy_scheme", "socks5");
-                String host = prefs.getString("proxy_host", "127.0.0.1");
-                int port = prefs.getInt("proxy_port", 10808);
-                Proxy.Type type = scheme.startsWith("socks") ? Proxy.Type.SOCKS : Proxy.Type.HTTP;
-                final String user = prefs.getString("proxy_user", "");
-                final String pass = prefs.getString("proxy_pass", "");
-                if (!user.isEmpty()) {
-                    Authenticator.setDefault(new Authenticator() {
-                        @Override
-                        protected PasswordAuthentication getPasswordAuthentication() {
-                            return new PasswordAuthentication(user, pass.toCharArray());
-                        }
-                    });
-                }
-                Proxy proxy = new Proxy(type, new InetSocketAddress(host, port));
-                conn = (HttpURLConnection) url.openConnection(proxy);
-            } else {
-                conn = (HttpURLConnection) url.openConnection();
-            }
-
+            HttpURLConnection conn = openConnectionWithProxy(urlStr);
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(20000);
 
@@ -386,9 +703,14 @@ public class MainActivity extends Activity {
                 conn.setRequestMethod("GET");
             }
 
+            return readJsonResponse(conn);
+        }
+
+        private JSONObject readJsonResponse(HttpURLConnection conn) throws IOException, JSONException {
             int code = conn.getResponseCode();
             InputStream stream = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
             if (stream == null) {
+                conn.disconnect();
                 return errorJson("HTTP " + code);
             }
             StringBuilder sb = new StringBuilder();
@@ -400,16 +722,6 @@ public class MainActivity extends Activity {
             }
             conn.disconnect();
             return new JSONObject(sb.toString());
-        }
-
-        private JSONObject errorJson(String message) {
-            JSONObject obj = new JSONObject();
-            try {
-                obj.put("ok", false);
-                obj.put("description", message);
-            } catch (JSONException ignored) {
-            }
-            return obj;
         }
     }
 }
