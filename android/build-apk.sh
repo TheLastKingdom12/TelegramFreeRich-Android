@@ -42,7 +42,7 @@ aapt2 link \
 
 echo "==> 4. Compiling Java sources..."
 javac --release 8 -cp "$ANDROID_JAR" -d "$BUILD_DIR/classes" \
-  "$APP_MAIN/java/com/aporis/telegramfreerich/MainActivity.java" \
+  $(find "$APP_MAIN/java" -name '*.java') \
   "$BUILD_DIR/gen/com/aporis/telegramfreerich/R.java"
 
 echo "==> 5. Converting classes to DEX with d8..."

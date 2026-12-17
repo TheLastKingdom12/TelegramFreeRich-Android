@@ -15,6 +15,7 @@ import {
   RestoreIcon,
   RtlIcon,
   SettingsIcon,
+  WandIcon,
 } from './Icons.jsx';
 import { useI18n } from '../i18n/index.js';
 
@@ -35,6 +36,7 @@ export default function TitleBar({
   onToggleRtl,
   onTogglePreview,
   onOpenSettings,
+  onOpenAutomation,
 }) {
   const { t } = useI18n();
   const [maximized, setMaximized] = useState(false);
@@ -102,6 +104,17 @@ export default function TitleBar({
         >
           <RtlIcon size={15} />
         </button>
+        {onOpenAutomation && (
+          <button
+            type="button"
+            className="tl-btn"
+            title={t('auto.title')}
+            aria-label={t('auto.title')}
+            onClick={onOpenAutomation}
+          >
+            <WandIcon size={15} />
+          </button>
+        )}
       </div>
 
       <div className="titlebar-drag">

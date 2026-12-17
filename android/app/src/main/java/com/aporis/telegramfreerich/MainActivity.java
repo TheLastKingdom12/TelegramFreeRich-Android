@@ -91,6 +91,7 @@ public class MainActivity extends Activity {
 
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         mediaPrefs = getSharedPreferences(MEDIA_PREFS_NAME, MODE_PRIVATE);
+        TfrStore.ensureDefaultSkills(this);
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#141e2a"));
@@ -438,9 +439,134 @@ public class MainActivity extends Activity {
                     return handleTgTest();
                 case "proxy-test":
                     return handleProxyTest();
+                case "http-status":
+                    return handleHttpStatus();
+                case "http-start":
+                    return handleHttpStart();
+                case "http-stop":
+                    return handleHttpStop();
+                case "drafts-list": {
+                    JSONObject res = new JSONObject();
+                    res.put("ok", true);
+                    res.put("drafts", TfrStore.listDrafts(MainActivity.this));
+                    return res;
+                }
+                case "drafts-create": {
+                    JSONObject res = new JSONObject();
+                    res.put("ok", true);
+                    res.put("draft", TfrStore.createDraft(MainActivity.this, payload));
+                    return res;
+                }
+                case "drafts-update": {
+                    JSONObject d = TfrStore.updateDraft(MainActivity.this, payload.optString("id", ""), payload);
+                    if (d == null) return errorJson("Draft not found");
+                    JSONObject res = new JSONObject();
+                    res.put("ok", true);
+                    res.put("draft", d);
+                    return res;
+                }
+                case "drafts-delete": {
+                    JSONObject res = new JSONObject();
+                    res.put("ok", TfrStore.deleteDraft(MainActivity.this, payload.optString("id", "")));
+                    return res;
+                }
+                case "drafts-send":
+                    return TfrStore.sendRichViaTelegram(MainActivity.this, payload);
+                case "skills-list": {
+                    JSONObject res = new JSONObject();
+                    res.put("ok", true);
+                    res.put("skills", TfrStore.listSkills(MainActivity.this));
+                    return res;
+                }
+                case "skills-create": {
+                    JSONObject res = new JSONObject();
+                    res.put("ok", true);
+                    res.put("skill", TfrStore.createSkill(MainActivity.this, payload));
+                    return res;
+                }
+                case "skills-update": {
+                    JSONObject s = TfrStore.updateSkill(MainActivity.this, payload.optString("id", ""), payload);
+                    if (s == null) return errorJson("Skill not found");
+                    JSONObject res = new JSONObject();
+                    res.put("ok", true);
+                    res.put("skill", s);
+                    return res;
+                }
+                case "skills-delete": {
+                    JSONObject res = new JSONObject();
+                    res.put("ok", TfrStore.deleteSkill(MainActivity.this, payload.optString("id", "")));
+                    return res;
+                }
+                case "samples-list":
+                    return TfrStore.getAuthorSamples(MainActivity.this);
+                case "samples-add": {
+                    JSONObject res = new JSONObject();
+                    res.put("ok", true);
+                    res.put("sample", TfrStore.addAuthorSample(MainActivity.this, payload.optString("text", "")));
+                    return res;
+                }
+                case "samples-clear": {
+                    TfrStore.clearAuthorSamples(MainActivity.this);
+                    JSONObject res = new JSONObject();
+                    res.put("ok", true);
+                    return res;
+                }
+                case "handoff-get": {
+                    JSONObject res = new JSONObject();
+                    res.put("ok", true);
+                    res.put("handoff", TfrStore.getHandoff(MainActivity.this));
+                    return res;
+                }
+                case "handoff-approve": {
+                    JSONObject res = new JSONObject();
+                    res.put("ok", true);
+                    res.put("handoff", TfrStore.approveHandoff(MainActivity.this, payload));
+                    return res;
+                }
+                case "handoff-clear": {
+                    TfrStore.clearHandoff(MainActivity.this);
+                    JSONObject res = new JSONObject();
+                    res.put("ok", true);
+                    return res;
+                }
                 default:
                     return errorJson("Unknown action: " + action);
             }
+        }
+
+        private JSONObject handleHttpStatus() throws JSONException {
+            JSONObject res = new JSONObject();
+            res.put("ok", true);
+            res.put("running", TfrHttpService.isRunning());
+            res.put("host", TfrHttpService.HOST);
+            res.put("port", TfrHttpService.PORT);
+            res.put("lastError", TfrHttpService.getLastError());
+            res.put("handoff", TfrStore.getHandoff(MainActivity.this));
+            return res;
+        }
+
+        private JSONObject handleHttpStart() throws JSONException {
+            Intent svc = new Intent(MainActivity.this, TfrHttpService.class);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(svc);
+            } else {
+                startService(svc);
+            }
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException ignored) {
+            }
+            return handleHttpStatus();
+        }
+
+        private JSONObject handleHttpStop() throws JSONException {
+            Intent svc = new Intent(MainActivity.this, TfrHttpService.class);
+            stopService(svc);
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException ignored) {
+            }
+            return handleHttpStatus();
         }
 
         private JSONObject handleLoadSettings() throws JSONException {

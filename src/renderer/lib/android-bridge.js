@@ -72,6 +72,26 @@ export function initAppBridge() {
       testConnection: () => callAndroidAsync('tg-test', {}),
       testProxy: () => callAndroidAsync('proxy-test', {}),
       pickMedia: (accept = 'image/*,video/*') => callAndroidAsync('pick-media', { accept }),
+      automation: {
+        httpStatus: () => callAndroidAsync('http-status', {}),
+        httpStart: () => callAndroidAsync('http-start', {}),
+        httpStop: () => callAndroidAsync('http-stop', {}),
+        listDrafts: () => callAndroidAsync('drafts-list', {}),
+        createDraft: (draft) => callAndroidAsync('drafts-create', draft),
+        updateDraft: (draft) => callAndroidAsync('drafts-update', draft),
+        deleteDraft: (id) => callAndroidAsync('drafts-delete', { id }),
+        sendDraft: (payload) => callAndroidAsync('drafts-send', payload),
+        listSkills: () => callAndroidAsync('skills-list', {}),
+        createSkill: (skill) => callAndroidAsync('skills-create', skill),
+        updateSkill: (skill) => callAndroidAsync('skills-update', skill),
+        deleteSkill: (id) => callAndroidAsync('skills-delete', { id }),
+        listSamples: () => callAndroidAsync('samples-list', {}),
+        addSample: (text) => callAndroidAsync('samples-add', { text }),
+        clearSamples: () => callAndroidAsync('samples-clear', {}),
+        getHandoff: () => callAndroidAsync('handoff-get', {}),
+        approveHandoff: (extra) => callAndroidAsync('handoff-approve', extra || {}),
+        clearHandoff: () => callAndroidAsync('handoff-clear', {}),
+      },
     };
     return;
   }

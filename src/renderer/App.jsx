@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EditorContent } from '@tiptap/react';
 
+import AutomationSheet from './components/AutomationSheet.jsx';
 import BottomBar from './components/BottomBar.jsx';
 import { DialogProvider, useDialogs } from './components/Dialog.jsx';
 import Preview from './components/Preview.jsx';
@@ -65,6 +66,7 @@ function Shell({ lang, onLangChange }) {
     lang,
   }));
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [autoOpen, setAutoOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [isRtl, setIsRtl] = useState(() => localStorage.getItem(RTL_KEY) === '1');
   const [initialDraft] = useState(() => localStorage.getItem(DRAFT_KEY) || '');
@@ -332,6 +334,7 @@ function Shell({ lang, onLangChange }) {
         onToggleRtl={toggleRtl}
         onTogglePreview={() => setPreviewOpen((v) => !v)}
         onOpenSettings={() => setSettingsOpen(true)}
+        onOpenAutomation={() => setAutoOpen(true)}
       />
 
       <Toolbar editor={editor} ctx={ctx} />
@@ -368,6 +371,21 @@ function Shell({ lang, onLangChange }) {
         onThemeChange={setTheme}
         lang={lang}
         onLangChange={onLangChange}
+      />
+
+      <AutomationSheet
+        open={autoOpen}
+        onClose={() => setAutoOpen(false)}
+        currentHtml={html}
+        currentMode={mode}
+        currentIsRtl={isRtl}
+        onLoadDraft={(draft) => {
+          if (!editor || !draft) return;
+          editor.commands.setContent(draft.html || '', true);
+          if (draft.mode) setMode(draft.mode);
+          if (typeof draft.isRtl === 'boolean') setIsRtl(draft.isRtl);
+        }}
+        notify={notify}
       />
     </>
   );
