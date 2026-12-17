@@ -30,12 +30,13 @@ import {
 } from './Icons.jsx';
 import {
   BOT_API_105_ACTIONS,
-  FORMAT_ACTIONS,
+  LINK_MENU_ACTIONS,
   LIST_ACTIONS,
-  MEDIA_ACTIONS,
+  MEDIA_MENU_ACTIONS,
+  STYLE_MENU_ACTIONS,
+  TABLE_MENU_ACTIONS,
   TEXT_STYLE_ACTIONS,
   insertFormula,
-  insertLink,
   insertTable,
 } from '../lib/editor-actions.js';
 import { useI18n } from '../i18n/index.js';
@@ -85,6 +86,8 @@ export default function Toolbar({ editor, ctx }) {
   const formattingRef = useRef(null);
   const styleRef = useRef(null);
   const listRef = useRef(null);
+  const tableRef = useRef(null);
+  const linkRef = useRef(null);
   const mediaRef = useRef(null);
   const api105Ref = useRef(null);
 
@@ -115,9 +118,11 @@ export default function Toolbar({ editor, ctx }) {
 
   const menus = [
     { id: 'formatting', actions: TEXT_STYLE_ACTIONS, anchor: formattingRef, align: 'start' },
-    { id: 'style', actions: FORMAT_ACTIONS, anchor: styleRef, align: 'start' },
+    { id: 'style', actions: STYLE_MENU_ACTIONS, anchor: styleRef, align: 'start' },
     { id: 'list', actions: LIST_ACTIONS, anchor: listRef, align: 'start' },
-    { id: 'media', actions: MEDIA_ACTIONS, anchor: mediaRef, align: 'center' },
+    { id: 'table', actions: TABLE_MENU_ACTIONS, anchor: tableRef, align: 'center' },
+    { id: 'link', actions: LINK_MENU_ACTIONS, anchor: linkRef, align: 'center' },
+    { id: 'media', actions: MEDIA_MENU_ACTIONS, anchor: mediaRef, align: 'center' },
     { id: 'api105', actions: BOT_API_105_ACTIONS, anchor: api105Ref, align: 'end' },
   ];
 
@@ -165,16 +170,21 @@ export default function Toolbar({ editor, ctx }) {
           onClick={() => toggle('list')}
         />
         <TbButton
+          buttonRef={tableRef}
           icon={TableIcon}
           label={t('toolbar.table')}
-          active={!!editor && editor.isActive('table')}
-          onClick={() => direct(insertTable)}
+          active={menu === 'table' || (!!editor && editor.isActive('table'))}
+          onClick={() => {
+            if (editor && editor.isActive('table')) toggle('table');
+            else direct(insertTable);
+          }}
         />
         <TbButton
+          buttonRef={linkRef}
           icon={LinkIcon}
           label={t('toolbar.link')}
-          active={!!editor && editor.isActive('link')}
-          onClick={() => direct(insertLink)}
+          active={menu === 'link' || (!!editor && editor.isActive('link'))}
+          onClick={() => toggle('link')}
         />
         <TbButton
           buttonRef={mediaRef}

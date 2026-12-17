@@ -922,6 +922,89 @@ export const ThinkingBlock = Node.create({
 });
 
 /**
+ * Telegram Desktop Rich Table enhancements:
+ * - Table style toggles: borderless, striped, compact, and table title (caption)
+ * - Cell horizontal alignment (left/center/right) & vertical alignment (top/middle/bottom)
+ */
+export const TableEnhancements = Extension.create({
+  name: 'tableEnhancements',
+
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['table'],
+        attributes: {
+          borderless: {
+            default: false,
+            parseHTML: (el) => el.hasAttribute('data-borderless'),
+            renderHTML: (attrs) => (attrs.borderless ? { 'data-borderless': 'true' } : {}),
+          },
+          striped: {
+            default: false,
+            parseHTML: (el) => el.hasAttribute('data-striped') || el.hasAttribute('striped'),
+            renderHTML: (attrs) => (attrs.striped ? { 'data-striped': 'true' } : {}),
+          },
+          compact: {
+            default: false,
+            parseHTML: (el) => el.hasAttribute('data-compact') || el.hasAttribute('compact'),
+            renderHTML: (attrs) => (attrs.compact ? { 'data-compact': 'true' } : {}),
+          },
+          caption: {
+            default: '',
+            parseHTML: (el) => el.getAttribute('data-caption') || '',
+            renderHTML: (attrs) => (attrs.caption ? { 'data-caption': attrs.caption } : {}),
+          },
+        },
+      },
+      {
+        types: ['tableCell', 'tableHeader'],
+        attributes: {
+          align: {
+            default: null,
+            parseHTML: (el) => el.getAttribute('data-align') || el.getAttribute('align') || null,
+            renderHTML: (attrs) =>
+              attrs.align
+                ? { 'data-align': attrs.align, style: `text-align: ${attrs.align}` }
+                : {},
+          },
+          valign: {
+            default: null,
+            parseHTML: (el) => el.getAttribute('data-valign') || el.getAttribute('valign') || null,
+            renderHTML: (attrs) =>
+              attrs.valign
+                ? { 'data-valign': attrs.valign, style: `vertical-align: ${attrs.valign}` }
+                : {},
+          },
+        },
+      },
+    ];
+  },
+
+  addCommands() {
+    return {
+      toggleTableAttr:
+        (attr) =>
+        ({ editor, chain }) => {
+          const current = !!(editor.getAttributes('table') || {})[attr];
+          return chain().updateAttributes('table', { [attr]: !current }).run();
+        },
+      setTableCaption:
+        (caption) =>
+        ({ chain }) =>
+          chain().updateAttributes('table', { caption: caption || '' }).run(),
+      setCellAlign:
+        (align) =>
+        ({ commands }) =>
+          commands.setCellAttribute('align', align),
+      setCellValign:
+        (valign) =>
+        ({ commands }) =>
+          commands.setCellAttribute('valign', valign),
+    };
+  },
+});
+
+/**
  * Ensures the document always ends with an editable paragraph when the last
  * block is a table or other container/atom block, so users are never trapped
  * inside a table with no way to type after it.

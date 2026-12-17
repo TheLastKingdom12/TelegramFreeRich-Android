@@ -704,6 +704,186 @@ export const BOT_API_105_ACTIONS = [
   },
 ];
 
+/* ═════════ Telegram Desktop Parity Menus (Table, Link, Media, Style) ═════════ */
+
+const cellAttr = (editor, key) =>
+  (editor.getAttributes('tableCell') || {})[key] ||
+  (editor.getAttributes('tableHeader') || {})[key] ||
+  null;
+
+export const TABLE_MENU_ACTIONS = [
+  {
+    id: 'tableAddCells',
+    i18nKey: 'table.addCells',
+    icon: TableIcon,
+    children: [
+      {
+        id: 'addRowBefore',
+        i18nKey: 'table.addRowAbove',
+        icon: TableIcon,
+        run: (editor) => chain(editor).addRowBefore().run(),
+      },
+      {
+        id: 'addRowAfter',
+        i18nKey: 'table.addRowBelow',
+        icon: TableIcon,
+        run: (editor) => chain(editor).addRowAfter().run(),
+      },
+      {
+        id: 'addColumnBefore',
+        i18nKey: 'table.addColLeft',
+        icon: TableIcon,
+        run: (editor) => chain(editor).addColumnBefore().run(),
+      },
+      {
+        id: 'addColumnAfter',
+        i18nKey: 'table.addColRight',
+        icon: TableIcon,
+        run: (editor) => chain(editor).addColumnAfter().run(),
+      },
+    ],
+  },
+  {
+    id: 'tableAlignment',
+    i18nKey: 'table.alignment',
+    icon: ParagraphIcon,
+    children: [
+      {
+        id: 'alignLeft',
+        i18nKey: 'table.alignLeft',
+        icon: ParagraphIcon,
+        run: (editor) => chain(editor).setCellAlign('left').run(),
+        isActive: (editor) => !cellAttr(editor, 'align') || cellAttr(editor, 'align') === 'left',
+      },
+      {
+        id: 'alignCenter',
+        i18nKey: 'table.alignCenter',
+        icon: ParagraphIcon,
+        run: (editor) => chain(editor).setCellAlign('center').run(),
+        isActive: (editor) => cellAttr(editor, 'align') === 'center',
+      },
+      {
+        id: 'alignRight',
+        i18nKey: 'table.alignRight',
+        icon: ParagraphIcon,
+        run: (editor) => chain(editor).setCellAlign('right').run(),
+        isActive: (editor) => cellAttr(editor, 'align') === 'right',
+      },
+      {
+        id: 'alignTop',
+        i18nKey: 'table.alignTop',
+        icon: ParagraphIcon,
+        run: (editor) => chain(editor).setCellValign('top').run(),
+        isActive: (editor) => !cellAttr(editor, 'valign') || cellAttr(editor, 'valign') === 'top',
+      },
+      {
+        id: 'alignMiddle',
+        i18nKey: 'table.alignMiddle',
+        icon: ParagraphIcon,
+        run: (editor) => chain(editor).setCellValign('middle').run(),
+        isActive: (editor) => cellAttr(editor, 'valign') === 'middle',
+      },
+      {
+        id: 'alignBottom',
+        i18nKey: 'table.alignBottom',
+        icon: ParagraphIcon,
+        run: (editor) => chain(editor).setCellValign('bottom').run(),
+        isActive: (editor) => cellAttr(editor, 'valign') === 'bottom',
+      },
+    ],
+  },
+  {
+    id: 'tableDeleteCells',
+    i18nKey: 'table.deleteCells',
+    icon: TableIcon,
+    children: [
+      {
+        id: 'deleteRowMenu',
+        i18nKey: 'table.deleteRow',
+        icon: TableIcon,
+        run: (editor) => chain(editor).deleteRow().run(),
+      },
+      {
+        id: 'deleteColMenu',
+        i18nKey: 'table.deleteCol',
+        icon: TableIcon,
+        run: (editor) => chain(editor).deleteColumn().run(),
+      },
+      {
+        id: 'deleteTableMenu',
+        i18nKey: 'table.deleteTable',
+        icon: TableIcon,
+        danger: true,
+        run: (editor) => chain(editor).deleteTable().run(),
+      },
+    ],
+  },
+  {
+    id: 'tableHeaderCell',
+    i18nKey: 'table.headerCell',
+    icon: HeadingIcon,
+    run: (editor) => chain(editor).toggleHeaderCell().run(),
+    isActive: (editor) => editor.isActive('tableHeader'),
+  },
+  {
+    id: 'tableTitle',
+    i18nKey: 'table.title',
+    icon: QuoteIcon,
+    run: async (editor, ctx) => {
+      const current = (editor.getAttributes('table') || {}).caption || '';
+      const next = await ctx.askText({
+        titleKey: 'table.title',
+        placeholder: 'Table title',
+        value: current,
+      });
+      if (next === null) return;
+      chain(editor).setTableCaption(next.trim()).run();
+    },
+    isActive: (editor) => Boolean((editor.getAttributes('table') || {}).caption),
+  },
+  {
+    id: 'tableBorderless',
+    i18nKey: 'table.borderless',
+    icon: TableIcon,
+    run: (editor) => chain(editor).toggleTableAttr('borderless').run(),
+    isActive: (editor) => Boolean((editor.getAttributes('table') || {}).borderless),
+  },
+  {
+    id: 'tableStriped',
+    i18nKey: 'table.striped',
+    icon: TableIcon,
+    run: (editor) => chain(editor).toggleTableAttr('striped').run(),
+    isActive: (editor) => Boolean((editor.getAttributes('table') || {}).striped),
+  },
+  {
+    id: 'tableCompact',
+    i18nKey: 'table.compact',
+    icon: TableIcon,
+    run: (editor) => chain(editor).toggleTableAttr('compact').run(),
+    isActive: (editor) => Boolean((editor.getAttributes('table') || {}).compact),
+  },
+];
+
+export const LINK_MENU_ACTIONS = [
+  LINK_ACTION,
+  BOT_API_105_ACTIONS.find((a) => a.id === 'urlButton'),
+  BOT_API_105_ACTIONS.find((a) => a.id === 'copyButton'),
+];
+
+export const MEDIA_MENU_ACTIONS = [
+  MEDIA_ACTIONS[0],
+  MEDIA_ACTIONS[1],
+  BOT_API_105_ACTIONS.find((a) => a.id === 'documentFile'),
+  ...MEDIA_ACTIONS.slice(2),
+];
+
+export const STYLE_MENU_ACTIONS = [
+  ...FORMAT_ACTIONS,
+  EXTRA_ACTIONS.find((a) => a.id === 'code'),
+  BOT_API_105_ACTIONS.find((a) => a.id === 'insertTime'),
+  EXTRA_ACTIONS.find((a) => a.id === 'clearFormat'),
+];
+
 /* ═════════════════════════ Palette helpers ═════════════════════════ */
 
 /**

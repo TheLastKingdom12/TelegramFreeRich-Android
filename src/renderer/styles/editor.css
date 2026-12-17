@@ -574,3 +574,30 @@
   color: var(--text-dim);
   font-style: italic;
 }
+
+/* Telegram Desktop Rich Table variants */
+.tfr-editor table[data-borderless] td,
+.tfr-editor table[data-borderless] th {
+  border-color: transparent;
+}
+
+.tfr-editor table[data-striped] tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--surface2) 70%, transparent);
+}
+
+.tfr-editor table[data-compact] td,
+.tfr-editor table[data-compact] th {
+  padding: 3px 6px;
+  font-size: 13px;
+}
+
+.tfr-editor table[data-caption]:not([data-caption=''])::before {
+  content: attr(data-caption);
+  display: table-caption;
+  caption-side: top;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+  padding-bottom: 6px;
+}

@@ -479,6 +479,15 @@ function tableToHtml(el, state) {
   if (!rows.length) return '';
   state.blocks += 1;
 
+  const attrs = [];
+  if (!el.hasAttribute('data-borderless')) attrs.push('bordered');
+  if (el.hasAttribute('data-striped')) attrs.push('striped');
+  if (el.hasAttribute('data-compact')) attrs.push('compact');
+  const openTag = attrs.length ? `<table ${attrs.join(' ')}>` : '<table>';
+
+  const captionText = (el.getAttribute('data-caption') || '').trim();
+  const caption = captionText ? `<caption>${escapeText(captionText)}</caption>` : '';
+
   let body = '';
   for (const tr of rows) {
     const cells = Array.from(tr.querySelectorAll('th, td')).slice(0, LIMITS.TABLE_COLUMNS);
@@ -486,12 +495,26 @@ function tableToHtml(el, state) {
     let row = '';
     for (const cell of cells) {
       const name = cell.tagName === 'TH' ? 'th' : 'td';
+      const cellAttrs = [];
+      const align = cell.getAttribute('data-align') || cell.getAttribute('align');
+      if (align && ['left', 'center', 'right'].includes(align)) {
+        cellAttrs.push(`align="${align}"`);
+      }
+      const valign = cell.getAttribute('data-valign') || cell.getAttribute('valign');
+      if (valign && ['top', 'middle', 'bottom'].includes(valign)) {
+        cellAttrs.push(`valign="${valign}"`);
+      }
+      const colspan = parseInt(cell.getAttribute('colspan') || '', 10);
+      if (colspan > 1) cellAttrs.push(`colspan="${colspan}"`);
+      const rowspan = parseInt(cell.getAttribute('rowspan') || '', 10);
+      if (rowspan > 1) cellAttrs.push(`rowspan="${rowspan}"`);
+      const attrStr = cellAttrs.length ? ` ${cellAttrs.join(' ')}` : '';
       // Table cells carry inline formatting only.
-      row += `<${name}>${childrenToHtml(cell, state, true)}</${name}>`;
+      row += `<${name}${attrStr}>${childrenToHtml(cell, state, true)}</${name}>`;
     }
     body += `<tr>${row}</tr>`;
   }
-  return body ? `<table bordered>${body}</table>` : '';
+  return body ? `${openTag}${caption}${body}</table>` : '';
 }
 
 /**
