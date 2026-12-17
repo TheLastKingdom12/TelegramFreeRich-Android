@@ -1,12 +1,13 @@
 /**
  * Popover — anchored floating panel used by every toolbar dropdown.
  * Positions itself under (or above, when there is no room) its anchor button,
- * clamps to the viewport and closes on outside click, Escape or resize.
+ * clamps to the viewport, repositions on resize (so mobile keyboard hide/show
+ * never dismisses a just-opened menu), and closes on outside pointerdown or Escape.
  *
  * @module components/Popover
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const GAP = 6;
 const EDGE = 8;
@@ -34,7 +35,7 @@ export default function Popover({
   const panelRef = useRef(null);
   const [pos, setPos] = useState({ top: -9999, left: -9999, ready: false });
 
-  useLayoutEffect(() => {
+  const reposition = useCallback(() => {
     if (!open || !anchorEl || !panelRef.current) return;
 
     const a = anchorEl.getBoundingClientRect();
@@ -54,7 +55,11 @@ export default function Popover({
     left = Math.max(EDGE, Math.min(left, vw - p.width - EDGE));
 
     setPos({ top, left, ready: true });
-  }, [open, anchorEl, align, placement, children]);
+  }, [open, anchorEl, align, placement]);
+
+  useLayoutEffect(() => {
+    reposition();
+  }, [reposition, children]);
 
   useEffect(() => {
     if (!open) {
@@ -74,15 +79,15 @@ export default function Popover({
       }
     };
 
-    document.addEventListener('mousedown', onPointerDown, true);
+    document.addEventListener('pointerdown', onPointerDown, true);
     document.addEventListener('keydown', onKeyDown, true);
-    window.addEventListener('resize', onClose);
+    window.addEventListener('resize', reposition);
     return () => {
-      document.removeEventListener('mousedown', onPointerDown, true);
+      document.removeEventListener('pointerdown', onPointerDown, true);
       document.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('resize', onClose);
+      window.removeEventListener('resize', reposition);
     };
-  }, [open, anchorEl, onClose]);
+  }, [open, anchorEl, onClose, reposition]);
 
   if (!open) return null;
 

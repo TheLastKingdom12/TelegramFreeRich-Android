@@ -290,6 +290,62 @@
   color: var(--accent);
 }
 
+/* Floating selection formatting bar */
+.selection-bar {
+  position: sticky;
+  top: 8px;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  margin: 8px auto 0;
+  padding: 4px 6px;
+  background: var(--menu);
+  border: 1px solid var(--outline-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+  scrollbar-width: none;
+  animation: pop-in 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.selection-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.sb-btn {
+  width: 34px;
+  height: 32px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--icon);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.12s, color 0.12s, transform 0.1s;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.sb-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.sb-btn:active {
+  transform: scale(0.92);
+}
+
+.sb-btn.active {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
 @media (max-width: 720px) {
   .menu-item {
     min-height: 40px;

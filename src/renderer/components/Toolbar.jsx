@@ -67,6 +67,7 @@ function TbButton({
       ref={buttonRef}
       type="button"
       className={`tb-btn${wide ? ' wide' : ''}${active ? ' active' : ''}`}
+      onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       disabled={disabled}
       title={label}

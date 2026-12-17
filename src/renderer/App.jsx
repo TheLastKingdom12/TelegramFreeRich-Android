@@ -18,6 +18,7 @@ import { EditorContent } from '@tiptap/react';
 import BottomBar from './components/BottomBar.jsx';
 import { DialogProvider, useDialogs } from './components/Dialog.jsx';
 import Preview from './components/Preview.jsx';
+import SelectionBar from './components/SelectionBar.jsx';
 import Settings from './components/Settings.jsx';
 import TitleBar from './components/TitleBar.jsx';
 import { ToastProvider, useToast } from './components/Toast.jsx';
@@ -337,6 +338,7 @@ function Shell({ lang, onLangChange }) {
 
       <main className={`workspace${previewOpen ? ' with-preview' : ''}`}>
         <div className="editor-pane" dir={isRtl ? 'rtl' : 'ltr'}>
+          <SelectionBar editor={editor} ctx={ctx} />
           <EditorContent editor={editor} />
           <TableBubble editor={editor} />
         </div>
