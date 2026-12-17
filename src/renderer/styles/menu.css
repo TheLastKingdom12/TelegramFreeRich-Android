@@ -229,6 +229,67 @@
   margin: 0 2px;
 }
 
+.palette-tabs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 6px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--outline);
+}
+
+.palette-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.palette-tab {
+  border: 1px solid var(--outline);
+  background: transparent;
+  color: var(--text-dim);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.palette-tab:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.palette-tab.active {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.palette-section {
+  padding-top: 4px;
+}
+
+.palette-section-title {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  padding: 6px 10px 3px;
+}
+
+.menu-badge {
+  margin-inline-start: auto;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
 @media (max-width: 720px) {
   .menu-item {
     min-height: 40px;

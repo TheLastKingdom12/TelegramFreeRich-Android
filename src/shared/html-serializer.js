@@ -259,6 +259,12 @@ function nodeToHtml(node, state, inlineOnly) {
     const inner = childrenToHtml(el, state, inlineOnly);
     if (el.hasAttribute('data-spoiler')) return `<tg-spoiler>${inner}</tg-spoiler>`;
     if (el.hasAttribute('data-inline-math')) return `<tg-math>${inner}</tg-math>`;
+    if (el.hasAttribute('data-tg-time')) {
+      const unix = parseInt(el.getAttribute('data-unix') || '', 10);
+      if (!Number.isFinite(unix)) return inner;
+      const fmt = el.getAttribute('data-format') || 'wDT';
+      return `<tg-time unix="${unix}" format="${escapeAttr(fmt)}">${inner || String(unix)}</tg-time>`;
+    }
     return inner;
   }
 
@@ -293,10 +299,10 @@ function nodeToHtml(node, state, inlineOnly) {
     const inner = childrenToHtml(el, state);
     const credit = el.getAttribute('data-attribution');
     const cite = credit ? `<cite>${escapeText(credit)}</cite>` : '';
-    // A pull quote is <aside> in the API dialect.
-    return el.hasAttribute('data-pullquote')
-      ? `<aside>${inner}${cite}</aside>`
-      : `<blockquote>${inner}${cite}</blockquote>`;
+    // A pull quote is <aside> in the API dialect; Bot API 10.5 supports arbitrary rich blocks in expandable quotes.
+    if (el.hasAttribute('data-pullquote')) return `<aside>${inner}${cite}</aside>`;
+    if (el.hasAttribute('data-expandable')) return `<blockquote expandable>${inner}${cite}</blockquote>`;
+    return `<blockquote>${inner}${cite}</blockquote>`;
   }
 
   if (tag === 'PRE') {
@@ -350,6 +356,19 @@ function nodeToHtml(node, state, inlineOnly) {
     }
     if (el.classList.contains('tg-gallery')) return galleryToHtml(el, state);
     if (el.classList.contains('tg-button-row')) return buttonRowToHtml(el, state);
+    if (el.classList.contains('tg-document')) {
+      const src = safeMediaUrl(el.getAttribute('data-src') || '');
+      if (!src) return '';
+      state.blocks += 1;
+      state.media += 1;
+      return `<tg-document src="${escapeAttr(src)}"></tg-document>${figcaptionOf(el)}`;
+    }
+    if (el.classList.contains('tg-thinking')) {
+      const inner = childrenToHtml(el, state);
+      if (!inner.trim()) return '';
+      state.blocks += 1;
+      return `<tg-thinking>${inner}</tg-thinking>`;
+    }
     if (el.classList.contains('tg-map')) {
       const lat = parseFloat(el.getAttribute('data-lat'));
       const lon = parseFloat(el.getAttribute('data-lon'));

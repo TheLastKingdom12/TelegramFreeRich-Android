@@ -421,3 +421,49 @@
 .pv-figcaption cite::before {
   content: '— ';
 }
+
+.pv-document {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface2);
+  border: 1px solid var(--outline);
+  font-size: 13px;
+}
+
+.pv-button-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.pv-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.pv-button[data-style='success'] {
+  background: color-mix(in srgb, var(--success) 20%, transparent);
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+}
+
+.pv-thinking {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface2);
+  border: 1px dashed var(--outline-strong);
+  color: var(--text-dim);
+  font-size: 13px;
+  font-style: italic;
+}

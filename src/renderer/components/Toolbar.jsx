@@ -26,8 +26,10 @@ import {
   TableIcon,
   TextStyleIcon,
   UndoIcon,
+  WandIcon,
 } from './Icons.jsx';
 import {
+  BOT_API_105_ACTIONS,
   FORMAT_ACTIONS,
   LIST_ACTIONS,
   MEDIA_ACTIONS,
@@ -84,6 +86,7 @@ export default function Toolbar({ editor, ctx }) {
   const styleRef = useRef(null);
   const listRef = useRef(null);
   const mediaRef = useRef(null);
+  const api105Ref = useRef(null);
 
   const close = useCallback(() => setMenu(null), []);
   const toggle = useCallback((id) => setMenu((prev) => (prev === id ? null : id)), []);
@@ -115,6 +118,7 @@ export default function Toolbar({ editor, ctx }) {
     { id: 'style', actions: FORMAT_ACTIONS, anchor: styleRef, align: 'start' },
     { id: 'list', actions: LIST_ACTIONS, anchor: listRef, align: 'start' },
     { id: 'media', actions: MEDIA_ACTIONS, anchor: mediaRef, align: 'center' },
+    { id: 'api105', actions: BOT_API_105_ACTIONS, anchor: api105Ref, align: 'end' },
   ];
 
   const canUndo = !!editor && editor.can().undo();
@@ -183,6 +187,13 @@ export default function Toolbar({ editor, ctx }) {
           icon={FormulaIcon}
           label={t('toolbar.formula')}
           onClick={() => direct(insertFormula)}
+        />
+        <TbButton
+          buttonRef={api105Ref}
+          icon={WandIcon}
+          label={t('toolbar.api105')}
+          active={menu === 'api105'}
+          onClick={() => toggle('api105')}
         />
       </div>
 

@@ -22,6 +22,9 @@ export const BlockType = Object.freeze({
   COLLAGE: 'collage',
   MAP: 'map',
   CHECKLIST: 'checklist',
+  DOCUMENT: 'document',
+  BUTTON_ROW: 'button_row',
+  THINKING: 'thinking',
 });
 
 /**

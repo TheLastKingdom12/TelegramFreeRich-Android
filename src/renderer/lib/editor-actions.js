@@ -49,6 +49,7 @@ import {
   SuperscriptIcon,
   TableIcon,
   UnderlineIcon,
+  WandIcon,
 } from '../components/Icons.jsx';
 import { sanitizeUrl } from '../../shared/utils.js';
 
@@ -557,6 +558,7 @@ export const EXTRA_ACTIONS = [
       const raw = await ctx.askText({
         titleKey: 'media.collage',
         placeholder: 'https://a.jpg, https://b.jpg',
+        mediaAccept: 'image/*,video/*',
       });
       if (!raw) return;
       const images = parseUrlList(raw);
@@ -575,7 +577,173 @@ export const EXTRA_ACTIONS = [
   },
 ];
 
+/* ═══════════════════════ Bot API 10.5 New Features ═══════════════════════ */
+
+export const BOT_API_105_ACTIONS = [
+  {
+    id: 'urlButton',
+    i18nKey: 'api105.urlButton',
+    icon: LinkIcon,
+    badge: '10.5',
+    run: async (editor, ctx) => {
+      const result = await ctx.askLink({ text: '', url: 'https://' });
+      if (!result || !result.url) return;
+      const url = sanitizeUrl(result.url.trim());
+      if (!url) {
+        ctx.notify('toast.unsafeUrl', 'error');
+        return;
+      }
+      chain(editor)
+        .setButtonRow({
+          label: (result.text || '').trim() || url,
+          url,
+          btnType: 'url',
+          style: 'primary',
+          align: 'center',
+        })
+        .run();
+    },
+  },
+  {
+    id: 'copyButton',
+    i18nKey: 'api105.copyButton',
+    icon: CodeIcon,
+    badge: '10.5',
+    run: async (editor, ctx) => {
+      const label = await ctx.askText({
+        titleKey: 'api105.copyButtonLabel',
+        placeholder: 'Copy code',
+      });
+      if (!label || !label.trim()) return;
+      const copyText = await ctx.askText({
+        titleKey: 'api105.copyButtonText',
+        placeholder: 'PROMO-2026',
+      });
+      if (!copyText || !copyText.trim()) return;
+      chain(editor)
+        .setButtonRow({
+          label: label.trim(),
+          url: copyText.trim(),
+          btnType: 'copy_text',
+          style: 'success',
+          align: 'center',
+        })
+        .run();
+    },
+  },
+  {
+    id: 'expandableQuote',
+    i18nKey: 'api105.expandableQuote',
+    icon: QuoteIcon,
+    badge: '10.5',
+    run: (editor) => chain(editor).toggleExpandableQuote().run(),
+    isActive: (editor) =>
+      editor.isActive('blockquote') && !!editor.getAttributes('blockquote').expandable,
+  },
+  {
+    id: 'documentFile',
+    i18nKey: 'api105.documentFile',
+    icon: DetailsIcon,
+    badge: '10.5',
+    run: async (editor, ctx) => {
+      const raw = await ctx.askText({
+        titleKey: 'api105.documentFile',
+        placeholder: 'https://example.com/file.pdf',
+        mediaAccept: '*/*',
+      });
+      if (!raw) return;
+      const [url] = parseUrlList(raw);
+      if (!url) {
+        ctx.notify('toast.unsafeUrl', 'error');
+        return;
+      }
+      const clean = url.split(/[?#]/)[0];
+      const name = clean.slice(clean.lastIndexOf('/') + 1) || 'document';
+      chain(editor).setDocumentBlock({ src: url, name }).run();
+    },
+  },
+  {
+    id: 'insertTime',
+    i18nKey: 'api105.insertTime',
+    icon: WandIcon,
+    badge: '10.5',
+    run: async (editor, ctx) => {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const def = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      const raw = await ctx.askText({
+        titleKey: 'api105.insertTimePrompt',
+        placeholder: def,
+        value: def,
+      });
+      if (!raw || !raw.trim()) return;
+      const parsed = Date.parse(raw.trim().replace(' ', 'T'));
+      const unix = Number.isFinite(parsed)
+        ? Math.floor(parsed / 1000)
+        : parseInt(raw.trim(), 10);
+      if (!Number.isFinite(unix)) {
+        ctx.notify('toast.networkError', 'error');
+        return;
+      }
+      chain(editor)
+        .insertTimeEntity({
+          unix,
+          format: 'wDT',
+          label: raw.trim(),
+        })
+        .run();
+    },
+  },
+  {
+    id: 'thinkingBlock',
+    i18nKey: 'api105.thinkingBlock',
+    icon: FooterIcon,
+    badge: '10.5',
+    run: (editor) => chain(editor).toggleThinkingBlock().run(),
+    isActive: (editor) => editor.isActive('thinkingBlock'),
+  },
+];
+
 /* ═════════════════════════ Palette helpers ═════════════════════════ */
+
+/**
+ * Categorized action groups for the upgraded InsertPalette menu.
+ * @returns {Array<{ id: string, titleKey: string, actions: Array<object> }>}
+ */
+export function paletteGroups() {
+  const flatBlocks = [];
+  for (const action of TEXT_STYLE_ACTIONS) {
+    if (action.children) flatBlocks.push(...action.children);
+    else flatBlocks.push(action);
+  }
+  return [
+    { id: 'api105', titleKey: 'palette.catApi105', actions: BOT_API_105_ACTIONS },
+    {
+      id: 'format',
+      titleKey: 'palette.catFormat',
+      actions: [
+        ...FORMAT_ACTIONS,
+        LINK_ACTION,
+        ...EXTRA_ACTIONS.filter((a) => a.id === 'code' || a.id === 'clearFormat' || a.id === 'mathInline'),
+      ],
+    },
+    {
+      id: 'blocks',
+      titleKey: 'palette.catBlocks',
+      actions: [
+        ...flatBlocks,
+        ...LIST_ACTIONS,
+        FORMULA_ACTION,
+        ...EXTRA_ACTIONS.filter((a) => a.id === 'insertTable'),
+      ],
+    },
+    {
+      id: 'media',
+      titleKey: 'palette.catMedia',
+      actions: [...MEDIA_ACTIONS, ...EXTRA_ACTIONS.filter((a) => a.id === 'collage')],
+    },
+  ];
+}
 
 /**
  * Flat list of every action, used by the insert palette (the wand button).
@@ -589,6 +757,7 @@ export function allActions() {
     else flat.push(action);
   }
   return [
+    ...BOT_API_105_ACTIONS,
     ...FORMAT_ACTIONS,
     LINK_ACTION,
     ...flat,

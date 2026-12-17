@@ -349,6 +349,31 @@ function renderBlock(block, index) {
         </div>
       );
 
+    case BlockType.DOCUMENT:
+      return block.url ? (
+        <figure key={key} className="pv-figure">
+          <div className="pv-document">📄 {block.name || fileNameOf(block.url)}</div>
+          <Figcaption caption={block.caption} credit={block.credit} />
+        </figure>
+      ) : null;
+
+    case BlockType.BUTTON_ROW:
+      return (
+        <div key={key} className="pv-button-row">
+          <span className="pv-button" data-style={block.style || 'primary'}>
+            {block.btnType === 'copy_text' ? '📋 ' : '🔗 '}
+            {block.label}
+          </span>
+        </div>
+      );
+
+    case BlockType.THINKING:
+      return (
+        <div key={key} className="pv-thinking">
+          💭 {renderText(block)}
+        </div>
+      );
+
     default:
       return null;
   }

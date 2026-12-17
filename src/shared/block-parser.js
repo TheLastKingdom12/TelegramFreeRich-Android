@@ -71,6 +71,31 @@ export function parseBlockElement(el) {
       };
     }
     if (el.classList.contains('tg-gallery')) return parseGallery(el);
+    if (el.classList.contains('tg-button-row')) {
+      return {
+        type: BlockType.BUTTON_ROW,
+        label: el.getAttribute('data-label') || el.textContent || '',
+        url: el.getAttribute('data-url') || '',
+        btnType: el.getAttribute('data-btn-type') || 'url',
+        style: el.getAttribute('data-style') || 'primary',
+        align: el.getAttribute('data-align') || 'center',
+      };
+    }
+    if (el.classList.contains('tg-document')) {
+      return {
+        type: BlockType.DOCUMENT,
+        url: mediaUrl(el.getAttribute('data-src')),
+        name: el.getAttribute('data-name') || el.textContent || '',
+        caption: el.getAttribute('data-caption') || '',
+        credit: el.getAttribute('data-credit') || '',
+      };
+    }
+    if (el.classList.contains('tg-thinking')) {
+      return {
+        type: BlockType.THINKING,
+        ...textContentOf(el),
+      };
+    }
     if (el.classList.contains('tg-map')) {
       return {
         type: BlockType.MAP,
@@ -96,12 +121,15 @@ export function parseBlockElement(el) {
       };
 
     // Both quote kinds may name a source — Rich HTML puts it in a <cite>.
-    case BlockType.BLOCKQUOTE:
-      return {
+    case BlockType.BLOCKQUOTE: {
+      const block = {
         type: el.hasAttribute('data-pullquote') ? BlockType.PULLQUOTE : BlockType.BLOCKQUOTE,
         attribution: el.getAttribute('data-attribution') || '',
         ...textContentOf(el),
       };
+      if (el.hasAttribute('data-expandable')) block.expandable = true;
+      return block;
+    }
 
     case BlockType.CODE_BLOCK: {
       const codeEl = el.querySelector('code');

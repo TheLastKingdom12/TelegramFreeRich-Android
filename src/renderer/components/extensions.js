@@ -697,7 +697,229 @@ const TRAILING_PARAGRAPH_BLOCKS = new Set([
   'mediaBlock',
   'galleryBlock',
   'mapBlock',
+  'buttonRow',
+  'documentBlock',
+  'thinkingBlock',
 ]);
+
+/**
+ * Bot API 10.5 expandable blockquote attribute on StarterKit's blockquote.
+ * Supports arbitrary rich blocks inside `<blockquote expandable>`.
+ */
+export const ExpandableQuote = Extension.create({
+  name: 'expandableQuote',
+
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['blockquote'],
+        attributes: {
+          expandable: {
+            default: false,
+            parseHTML: (el) => el.hasAttribute('data-expandable') || el.hasAttribute('expandable'),
+            renderHTML: (attrs) =>
+              attrs.expandable ? { 'data-expandable': 'true', class: 'tg-expandable-quote' } : {},
+          },
+        },
+      },
+    ];
+  },
+
+  addCommands() {
+    return {
+      toggleExpandableQuote:
+        () =>
+        ({ editor, chain }) => {
+          if (editor.isActive('blockquote')) {
+            const current = !!editor.getAttributes('blockquote').expandable;
+            return chain().updateAttributes('blockquote', { expandable: !current }).run();
+          }
+          return chain()
+            .toggleBlockquote()
+            .updateAttributes('blockquote', { expandable: true })
+            .run();
+        },
+    };
+  },
+});
+
+/** Bot API 10.3–10.5 interactive button row (`<tg-button-row>`). */
+export const ButtonRow = Node.create({
+  name: 'buttonRow',
+  group: 'block',
+  atom: true,
+  selectable: true,
+
+  addAttributes() {
+    return {
+      label: {
+        default: '',
+        parseHTML: (el) => el.getAttribute('data-label') || el.textContent || '',
+        renderHTML: (attrs) => ({ 'data-label': attrs.label || '' }),
+      },
+      url: {
+        default: '',
+        parseHTML: (el) => el.getAttribute('data-url') || '',
+        renderHTML: (attrs) => ({ 'data-url': attrs.url || '' }),
+      },
+      btnType: {
+        default: 'url',
+        parseHTML: (el) => el.getAttribute('data-btn-type') || 'url',
+        renderHTML: (attrs) => ({ 'data-btn-type': attrs.btnType || 'url' }),
+      },
+      style: {
+        default: 'primary',
+        parseHTML: (el) => el.getAttribute('data-style') || 'primary',
+        renderHTML: (attrs) => ({ 'data-style': attrs.style || 'primary' }),
+      },
+      align: {
+        default: 'center',
+        parseHTML: (el) => el.getAttribute('data-align') || 'center',
+        renderHTML: (attrs) => ({ 'data-align': attrs.align || 'center' }),
+      },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'div.tg-button-row' }];
+  },
+
+  renderHTML({ node, HTMLAttributes }) {
+    const icon = node.attrs.btnType === 'copy_text' ? '📋 ' : '🔗 ';
+    return [
+      'div',
+      mergeAttributes(HTMLAttributes, { class: 'tg-button-row' }),
+      `${icon}${node.attrs.label || 'Button'}`,
+    ];
+  },
+
+  addCommands() {
+    return {
+      setButtonRow:
+        (attrs) =>
+        ({ commands }) =>
+          commands.insertContent({ type: this.name, attrs }),
+    };
+  },
+});
+
+/** Bot API 10.2–10.5 document attachment block (`<tg-document>`). */
+export const DocumentBlock = Node.create({
+  name: 'documentBlock',
+  group: 'block',
+  atom: true,
+  selectable: true,
+
+  addAttributes() {
+    return {
+      src: {
+        default: '',
+        parseHTML: (el) => safeMediaUrl(el.getAttribute('data-src') || ''),
+        renderHTML: (attrs) => ({ 'data-src': attrs.src || '' }),
+      },
+      name: {
+        default: '',
+        parseHTML: (el) => el.getAttribute('data-name') || el.textContent || '',
+        renderHTML: (attrs) => ({ 'data-name': attrs.name || '' }),
+      },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'div.tg-document' }];
+  },
+
+  renderHTML({ node, HTMLAttributes }) {
+    const label = node.attrs.name || fileNameOf(node.attrs.src || 'document');
+    return [
+      'div',
+      mergeAttributes(HTMLAttributes, { class: 'tg-document' }),
+      `📄 ${label}`,
+    ];
+  },
+
+  addCommands() {
+    return {
+      setDocumentBlock:
+        (attrs) =>
+        ({ commands }) =>
+          commands.insertContent({ type: this.name, attrs }),
+    };
+  },
+});
+
+/** Bot API 10.1–10.5 localized date/time entity (`<tg-time>`). */
+export const TimeEntity = Node.create({
+  name: 'timeEntity',
+  group: 'inline',
+  inline: true,
+  atom: true,
+
+  addAttributes() {
+    return {
+      unix: {
+        default: 0,
+        parseHTML: (el) => parseInt(el.getAttribute('data-unix') || '0', 10) || 0,
+        renderHTML: (attrs) => ({ 'data-unix': String(attrs.unix || 0) }),
+      },
+      format: {
+        default: 'wDT',
+        parseHTML: (el) => el.getAttribute('data-format') || 'wDT',
+        renderHTML: (attrs) => ({ 'data-format': attrs.format || 'wDT' }),
+      },
+      label: {
+        default: '',
+        parseHTML: (el) => el.textContent || '',
+        renderHTML: () => ({}),
+      },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'span[data-tg-time]' }];
+  },
+
+  renderHTML({ node, HTMLAttributes }) {
+    return [
+      'span',
+      mergeAttributes(HTMLAttributes, { 'data-tg-time': 'true', class: 'tg-time' }),
+      node.attrs.label || new Date((node.attrs.unix || 0) * 1000).toLocaleString(),
+    ];
+  },
+
+  addCommands() {
+    return {
+      insertTimeEntity:
+        (attrs) =>
+        ({ commands }) =>
+          commands.insertContent({ type: this.name, attrs }),
+    };
+  },
+});
+
+/** Bot API 10.1–10.5 thinking block for draft streaming (`<tg-thinking>`). */
+export const ThinkingBlock = Node.create({
+  name: 'thinkingBlock',
+  group: 'block',
+  content: 'block+',
+
+  parseHTML() {
+    return [{ tag: 'div.tg-thinking' }];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ['div', mergeAttributes(HTMLAttributes, { class: 'tg-thinking' }), 0];
+  },
+
+  addCommands() {
+    return {
+      toggleThinkingBlock:
+        () =>
+        ({ commands }) =>
+          commands.toggleWrap(this.name),
+    };
+  },
+});
 
 /**
  * Ensures the document always ends with an editable paragraph when the last

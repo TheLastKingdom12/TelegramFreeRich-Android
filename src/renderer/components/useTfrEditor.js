@@ -28,7 +28,10 @@ import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
 
 import {
+  ButtonRow,
   Details,
+  DocumentBlock,
+  ExpandableQuote,
   Footer,
   GalleryBlock,
   InlineMath,
@@ -39,6 +42,8 @@ import {
   PullQuote,
   QuoteAttribution,
   Spoiler,
+  ThinkingBlock,
+  TimeEntity,
   TrailingParagraph,
 } from './extensions.js';
 import { resolveMediaPreviewSrc, safeMediaUrl } from '../../shared/html-serializer.js';
@@ -109,6 +114,11 @@ export default function useTfrEditor({ placeholder, onUpdate, t, initialContent 
       MediaCaption,
       GalleryBlock.configure({ t }),
       MapBlock,
+      ExpandableQuote,
+      ButtonRow,
+      DocumentBlock,
+      TimeEntity,
+      ThinkingBlock,
       TrailingParagraph,
     ],
     content: initialContent,
