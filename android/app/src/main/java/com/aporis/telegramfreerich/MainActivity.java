@@ -85,15 +85,15 @@ public class MainActivity extends Activity {
 
         Window window = getWindow();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            window.setStatusBarColor(Color.parseColor("#2b3648"));
-            window.setNavigationBarColor(Color.parseColor("#212d3b"));
+            window.setStatusBarColor(Color.parseColor("#192534"));
+            window.setNavigationBarColor(Color.parseColor("#192534"));
         }
 
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         mediaPrefs = getSharedPreferences(MEDIA_PREFS_NAME, MODE_PRIVATE);
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#212d3b"));
+        webView.setBackgroundColor(Color.parseColor("#141e2a"));
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);

@@ -6,9 +6,10 @@
 .tfr-toolbar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 11px 12px 9px;
+  gap: 8px;
+  padding: 10px 12px 8px;
   background: var(--bg);
+  border-bottom: 1px solid var(--outline);
   flex-shrink: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -21,7 +22,11 @@
 .tb-group {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 3px;
+  padding: 3px;
+  background: var(--surface2);
+  border: 1px solid var(--outline);
+  border-radius: 14px;
   flex-shrink: 0;
 }
 
@@ -29,8 +34,8 @@
   position: relative;
   width: var(--pill-w);
   height: var(--pill-h);
-  border-radius: var(--pill-r);
-  border: 1px solid var(--outline);
+  border-radius: 10px;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--icon);
   display: flex;
@@ -38,7 +43,7 @@
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  transition: background 0.14s, color 0.14s, border-color 0.14s, transform 0.1s;
 }
 
 .tb-btn.wide {
@@ -48,17 +53,17 @@
 .tb-btn:hover:not(:disabled) {
   background: var(--hover);
   color: var(--text);
-  border-color: var(--outline-strong);
 }
 
 .tb-btn:active:not(:disabled) {
   background: var(--active);
+  transform: scale(0.93);
 }
 
 .tb-btn.active {
   color: var(--accent);
-  border-color: var(--accent);
-  background: var(--hover);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 .tb-btn:disabled {

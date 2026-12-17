@@ -6,6 +6,6 @@
         <item name="android:navigationBarColor">@color/bg_dark</item>
     </style>
 
-    <color name="bg_dark">#212d3b</color>
-    <color name="titlebar_dark">#2b3648</color>
+    <color name="bg_dark">#141e2a</color>
+    <color name="titlebar_dark">#192534</color>
 </resources>

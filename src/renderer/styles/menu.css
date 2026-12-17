@@ -5,15 +5,15 @@
 .popover {
   position: fixed;
   z-index: 300;
-  min-width: 210px;
-  max-width: min(360px, calc(100vw - 16px));
+  min-width: 224px;
+  max-width: min(370px, calc(100vw - 16px));
   background: var(--menu);
-  border: 1px solid var(--outline);
-  border-radius: 12px;
+  border: 1px solid var(--outline-strong);
+  border-radius: 16px;
   box-shadow: var(--shadow);
-  padding: 5px;
-  transition: opacity 0.1s ease-out;
-  animation: pop-in 0.12s ease-out;
+  padding: 6px;
+  transition: opacity 0.12s ease-out;
+  animation: pop-in 0.14s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes pop-in {

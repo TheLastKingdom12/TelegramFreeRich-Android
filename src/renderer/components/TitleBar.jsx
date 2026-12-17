@@ -104,7 +104,12 @@ export default function TitleBar({
         </button>
       </div>
 
-      <div className="titlebar-drag" />
+      <div className="titlebar-drag">
+        <span className="titlebar-brand">
+          TelegramFreeRich
+          <span className="titlebar-ver">10.5</span>
+        </span>
+      </div>
 
       {showControls && (
         <div className="titlebar-controls">
