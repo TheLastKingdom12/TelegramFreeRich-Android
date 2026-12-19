@@ -19,6 +19,19 @@
   margin-top: 6px;
 }
 
+/* Auto Bidi per paragraph: English / @ChannelID lines align left even in RTL mode */
+.tfr-editor p,
+.tfr-editor h1,
+.tfr-editor h2,
+.tfr-editor h3,
+.tfr-editor h4,
+.tfr-editor h5,
+.tfr-editor h6,
+.tfr-editor li {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+
 /* Placeholder (Placeholder extension) */
 .tfr-editor p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);

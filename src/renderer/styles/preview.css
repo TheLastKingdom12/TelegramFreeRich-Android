@@ -62,6 +62,18 @@
   margin-top: 6px;
 }
 
+.bubble p,
+.bubble h1,
+.bubble h2,
+.bubble h3,
+.bubble h4,
+.bubble h5,
+.bubble h6,
+.bubble li {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+
 .bubble h1 {
   font-size: 1.45em;
 }
