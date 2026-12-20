@@ -93,6 +93,29 @@ export function parseInlineSegments(root) {
         continue;
       }
 
+      // Telegram Premium custom emoji atom
+      if (
+        (child.tagName === 'SPAN' && child.hasAttribute('data-custom-emoji')) ||
+        child.tagName === 'TG-EMOJI'
+      ) {
+        const customEmojiId = (
+          child.getAttribute('data-custom-emoji') ||
+          child.getAttribute('emoji-id') ||
+          ''
+        ).trim();
+        const thumbId = (child.getAttribute('data-thumb-id') || '').trim();
+        const text = child.textContent || '⭐';
+        const seg = {
+          text,
+          marks: [...marks, InlineType.CUSTOM_EMOJI],
+          customEmojiId,
+          thumbId,
+        };
+        if (href) seg.href = href;
+        segments.push(seg);
+        continue;
+      }
+
       const mark = markForElement(child);
       const nextMarks = mark ? [...marks, mark] : marks;
       // Filtered with the serializer's own list, for two reasons. The preview
@@ -115,6 +138,7 @@ export function parseInlineSegments(root) {
     const last = segments[segments.length - 1];
     if (
       last &&
+      !last.customEmojiId &&
       last.href === href &&
       last.marks.length === marks.length &&
       last.marks.every((m, i) => m === marks[i])

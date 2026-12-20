@@ -15,10 +15,12 @@
 
 import { useCallback, useRef, useState } from 'react';
 import ActionMenu from './ActionMenu.jsx';
+import EmojiPalette from './EmojiPalette.jsx';
 import Popover from './Popover.jsx';
 import {
   BoldIcon,
   BulletListIcon,
+  EmojiIcon,
   FormulaIcon,
   ImageIcon,
   LinkIcon,
@@ -90,6 +92,7 @@ export default function Toolbar({ editor, ctx }) {
   const tableRef = useRef(null);
   const linkRef = useRef(null);
   const mediaRef = useRef(null);
+  const emojiRef = useRef(null);
   const api105Ref = useRef(null);
 
   const close = useCallback(() => setMenu(null), []);
@@ -200,6 +203,13 @@ export default function Toolbar({ editor, ctx }) {
           onClick={() => direct(insertFormula)}
         />
         <TbButton
+          buttonRef={emojiRef}
+          icon={EmojiIcon}
+          label={t('toolbar.emoji')}
+          active={menu === 'emoji'}
+          onClick={() => toggle('emoji')}
+        />
+        <TbButton
           buttonRef={api105Ref}
           icon={WandIcon}
           label={t('toolbar.api105')}
@@ -219,6 +229,30 @@ export default function Toolbar({ editor, ctx }) {
           <ActionMenu actions={config.actions} editor={editor} ctx={ctx} onRun={run} />
         </Popover>
       ))}
+
+      <Popover
+        open={menu === 'emoji'}
+        anchorEl={emojiRef.current}
+        align="end"
+        className="popover-palette"
+        onClose={close}
+      >
+        <EmojiPalette
+          open={menu === 'emoji'}
+          onPick={(item) => {
+            if (!editor) return;
+            editor
+              .chain()
+              .focus()
+              .insertCustomEmoji({
+                emojiId: item.id,
+                emoji: item.emoji || '⭐',
+                thumbId: item.thumbId || '',
+              })
+              .run();
+          }}
+        />
+      </Popover>
     </div>
   );
 }

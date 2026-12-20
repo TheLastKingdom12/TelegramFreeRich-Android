@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
     private static final String ASSET_HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + ASSET_HOST + "/index.html";
     private static final String LOCAL_MEDIA_PREFIX = "/__local_media/";
+    private static final String EMOJI_THUMB_PREFIX = "/__emoji_thumb/";
     private static final String PREFS_NAME = "tfr_prefs";
     private static final String MEDIA_PREFS_NAME = "tfr_media_meta";
     private static final String TELEGRAM_BASE = "https://api.telegram.org/";
@@ -118,6 +119,9 @@ public class MainActivity extends Activity {
                     if (path.startsWith(LOCAL_MEDIA_PREFIX)) {
                         return serveLocalMedia(path.substring(LOCAL_MEDIA_PREFIX.length()));
                     }
+                    if (path.startsWith(EMOJI_THUMB_PREFIX)) {
+                        return serveEmojiThumb(path.substring(EMOJI_THUMB_PREFIX.length()));
+                    }
                     String assetPath = "www" + path;
                     try {
                         InputStream is = getAssets().open(assetPath);
@@ -155,6 +159,73 @@ public class MainActivity extends Activity {
         File dir = new File(getCacheDir(), "tfr_media");
         if (!dir.exists()) dir.mkdirs();
         return dir;
+    }
+
+    private File getEmojiCacheDir() {
+        File dir = new File(getCacheDir(), "tfr_emoji");
+        if (!dir.exists()) dir.mkdirs();
+        return dir;
+    }
+
+    private WebResourceResponse serveEmojiThumb(String fileId) {
+        if (fileId == null || fileId.isEmpty() || !fileId.matches("^[A-Za-z0-9_-]{8,160}$")) {
+            return new WebResourceResponse("text/plain", "UTF-8", null);
+        }
+        File cached = new File(getEmojiCacheDir(), fileId);
+        if (cached.exists() && cached.length() > 0) {
+            try {
+                return new WebResourceResponse("image/webp", null, new FileInputStream(cached));
+            } catch (IOException ignored) {
+            }
+        }
+        String token = prefs.getString("token", "");
+        if (token.isEmpty()) return new WebResourceResponse("text/plain", "UTF-8", null);
+        try {
+            HttpURLConnection c1 = openConnectionWithProxy(TELEGRAM_BASE + "bot" + token + "/getFile?file_id=" + fileId);
+            c1.setConnectTimeout(10000);
+            c1.setReadTimeout(12000);
+            c1.setRequestMethod("GET");
+            int code = c1.getResponseCode();
+            if (code != 200) {
+                c1.disconnect();
+                return new WebResourceResponse("text/plain", "UTF-8", null);
+            }
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(c1.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+            }
+            c1.disconnect();
+            JSONObject resp = new JSONObject(sb.toString());
+            if (!resp.optBoolean("ok", false)) return new WebResourceResponse("text/plain", "UTF-8", null);
+            String filePath = resp.getJSONObject("result").optString("file_path", "");
+            if (filePath.isEmpty()) return new WebResourceResponse("text/plain", "UTF-8", null);
+
+            String lower = filePath.toLowerCase();
+            String mime = lower.endsWith(".png") ? "image/png"
+                    : (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) ? "image/jpeg"
+                    : lower.endsWith(".webm") ? "video/webm"
+                    : "image/webp";
+
+            HttpURLConnection c2 = openConnectionWithProxy(TELEGRAM_BASE + "file/bot" + token + "/" + filePath);
+            c2.setConnectTimeout(10000);
+            c2.setReadTimeout(15000);
+            if (c2.getResponseCode() != 200) {
+                c2.disconnect();
+                return new WebResourceResponse("text/plain", "UTF-8", null);
+            }
+            try (InputStream is = c2.getInputStream();
+                 OutputStream os = new FileOutputStream(cached)) {
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = is.read(buf)) != -1) os.write(buf, 0, n);
+            }
+            c2.disconnect();
+            return new WebResourceResponse(mime, null, new FileInputStream(cached));
+        } catch (Exception e) {
+            cached.delete();
+            return new WebResourceResponse("text/plain", "UTF-8", null);
+        }
     }
 
     private WebResourceResponse serveLocalMedia(String id) {
@@ -527,6 +598,22 @@ public class MainActivity extends Activity {
                     TfrStore.clearHandoff(MainActivity.this);
                     JSONObject res = new JSONObject();
                     res.put("ok", true);
+                    return res;
+                }
+                case "emoji-packs-list": {
+                    JSONObject res = new JSONObject();
+                    res.put("ok", true);
+                    res.put("packs", TfrStore.listEmojiPacks(MainActivity.this));
+                    return res;
+                }
+                case "emoji-packs-import":
+                    return TfrStore.importEmojiPack(
+                            MainActivity.this,
+                            payload.optString("url", payload.optString("name", ""))
+                    );
+                case "emoji-packs-delete": {
+                    JSONObject res = new JSONObject();
+                    res.put("ok", TfrStore.deleteEmojiPack(MainActivity.this, payload.optString("name", "")));
                     return res;
                 }
                 default:

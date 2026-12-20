@@ -289,7 +289,9 @@ GET  /api/skills/active
 POST /api/skills       {name, instructions, type}
 GET  /api/author-samples
 POST /api/handoff/request
-GET  /api/handoff/status?wait=1`}</pre>
+GET  /api/handoff/status?wait=1
+GET  /api/emoji-packs
+POST /api/emoji-packs  {url | name}`}</pre>
               </div>
             </div>
           )}

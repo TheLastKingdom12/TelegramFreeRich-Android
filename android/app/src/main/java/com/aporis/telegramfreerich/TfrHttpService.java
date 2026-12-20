@@ -453,6 +453,32 @@ public class TfrHttpService extends Service {
             return;
         }
 
+        // 7. Custom Emoji Packs (Bot API getStickerSet)
+        if ("/api/emoji-packs".equals(path)) {
+            if ("GET".equals(method)) {
+                JSONObject res = new JSONObject();
+                res.put("ok", true);
+                res.put("packs", TfrStore.listEmojiPacks(this));
+                writeJson(out, 200, res);
+                return;
+            }
+            if ("POST".equals(method)) {
+                String urlOrName = body.optString("url", body.optString("name", ""));
+                JSONObject res = TfrStore.importEmojiPack(this, urlOrName);
+                writeJson(out, res.optBoolean("ok", false) ? 201 : 400, res);
+                return;
+            }
+        }
+
+        if (path.startsWith("/api/emoji-packs/") && "DELETE".equals(method)) {
+            String name = path.substring("/api/emoji-packs/".length());
+            boolean deleted = TfrStore.deleteEmojiPack(this, name);
+            JSONObject res = new JSONObject();
+            res.put("ok", deleted);
+            writeJson(out, deleted ? 200 : 404, res);
+            return;
+        }
+
         writeJson(out, 404, TfrStore.errorJson("Not found: " + path));
     }
 

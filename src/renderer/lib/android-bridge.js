@@ -91,6 +91,9 @@ export function initAppBridge() {
         getHandoff: () => callAndroidAsync('handoff-get', {}),
         approveHandoff: (extra) => callAndroidAsync('handoff-approve', extra || {}),
         clearHandoff: () => callAndroidAsync('handoff-clear', {}),
+        listEmojiPacks: () => callAndroidAsync('emoji-packs-list', {}),
+        importEmojiPack: (url) => callAndroidAsync('emoji-packs-import', { url }),
+        deleteEmojiPack: (name) => callAndroidAsync('emoji-packs-delete', { name }),
       },
     };
     return;

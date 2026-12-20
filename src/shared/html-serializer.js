@@ -98,6 +98,18 @@ export function resolveMediaPreviewSrc(url) {
 }
 
 /**
+ * Convert a Telegram custom emoji thumbnail `file_id` into a local preview URL
+ * served by the Android WebView asset handler (cached on disk, bot token never exposed).
+ * @param {string} thumbId
+ * @returns {string}
+ */
+export function resolveEmojiThumbSrc(thumbId) {
+  const id = String(thumbId || '').trim();
+  if (!id) return '';
+  return `https://appassets.androidplatform.net/__emoji_thumb/${encodeURIComponent(id)}`;
+}
+
+/**
  * Extract unique Bot API 10.2+ `InputRichMessageMedia` entries referenced in Rich HTML.
  * @param {string} html
  * @returns {Array<{ id: string, media: { type: string, media: string } }>}
@@ -259,6 +271,11 @@ function nodeToHtml(node, state, inlineOnly) {
     const inner = childrenToHtml(el, state, inlineOnly);
     if (el.hasAttribute('data-spoiler')) return `<tg-spoiler>${inner}</tg-spoiler>`;
     if (el.hasAttribute('data-inline-math')) return `<tg-math>${inner}</tg-math>`;
+    if (el.hasAttribute('data-custom-emoji')) {
+      const emojiId = (el.getAttribute('data-custom-emoji') || '').trim();
+      if (!/^\d{1,32}$/.test(emojiId)) return inner;
+      return `<tg-emoji emoji-id="${emojiId}">${inner || '⭐'}</tg-emoji>`;
+    }
     if (el.hasAttribute('data-tg-time')) {
       const unix = parseInt(el.getAttribute('data-unix') || '', 10);
       if (!Number.isFinite(unix)) return inner;
@@ -266,6 +283,13 @@ function nodeToHtml(node, state, inlineOnly) {
       return `<tg-time unix="${unix}" format="${escapeAttr(fmt)}">${inner || String(unix)}</tg-time>`;
     }
     return inner;
+  }
+
+  if (tag === 'TG-EMOJI') {
+    const emojiId = (el.getAttribute('emoji-id') || '').trim();
+    const inner = childrenToHtml(el, state, inlineOnly);
+    if (!/^\d{1,32}$/.test(emojiId)) return inner;
+    return `<tg-emoji emoji-id="${emojiId}">${inner || '⭐'}</tg-emoji>`;
   }
 
   // Inside a table cell nothing below this point is allowed — unwrap it.

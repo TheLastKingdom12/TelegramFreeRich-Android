@@ -29,6 +29,7 @@ import Superscript from '@tiptap/extension-superscript';
 
 import {
   ButtonRow,
+  CustomEmoji,
   Details,
   DocumentBlock,
   ExpandableQuote,
@@ -119,6 +120,7 @@ export default function useTfrEditor({ placeholder, onUpdate, t, initialContent 
       ExpandableQuote,
       ButtonRow,
       DocumentBlock,
+      CustomEmoji,
       TimeEntity,
       ThinkingBlock,
       TrailingParagraph,

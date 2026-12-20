@@ -10,7 +10,7 @@
 import { useMemo, useState } from 'react';
 import { BlockType, InlineType } from '../../shared/block-types.js';
 import { parseAllBlocks } from '../../shared/block-parser.js';
-import { resolveMediaPreviewSrc } from '../../shared/html-serializer.js';
+import { resolveEmojiThumbSrc, resolveMediaPreviewSrc } from '../../shared/html-serializer.js';
 import { CloseIcon } from './Icons.jsx';
 import { useI18n } from '../i18n/index.js';
 import { mediaKindForUrl } from '../lib/editor-actions.js';
@@ -149,14 +149,35 @@ const MARK_TAGS = {
   [InlineType.SUPERSCRIPT]: 'sup',
 };
 
+function PreviewEmoji({ text, thumbId }) {
+  const [failed, setFailed] = useState(false);
+  const src = resolveEmojiThumbSrc(thumbId);
+  if (!src || failed) {
+    return <span className="pv-custom-emoji">{text || '⭐'}</span>;
+  }
+  return (
+    <img
+      className="pv-custom-emoji"
+      src={src}
+      alt={text || '⭐'}
+      title={text || ''}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 /**
  * Render one inline segment with its marks applied.
- * @param {{ text: string, marks?: string[], href?: string }} segment
+ * @param {{ text: string, marks?: string[], href?: string, customEmojiId?: string, thumbId?: string }} segment
  * @param {number} index
  * @returns {React.ReactNode}
  */
 function renderSegment(segment, index) {
-  let node = segment.text;
+  let node = segment.customEmojiId ? (
+    <PreviewEmoji text={segment.text} thumbId={segment.thumbId} />
+  ) : (
+    segment.text
+  );
 
   for (const mark of segment.marks || []) {
     const Tag = MARK_TAGS[mark];

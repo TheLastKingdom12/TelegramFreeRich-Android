@@ -35,6 +35,7 @@ public final class TfrStore {
     private static final String KEY_SKILLS = "skills_json";
     private static final String KEY_SAMPLES = "author_samples_json";
     private static final String KEY_HANDOFF = "handoff_json";
+    private static final String KEY_EMOJI_PACKS = "emoji_packs_json";
     private static final String KEY_SKILLS_INIT = "skills_seeded_v1";
 
     private static final Object LOCK = new Object();
@@ -376,6 +377,155 @@ public final class TfrStore {
     public static void clearHandoff(Context ctx) {
         synchronized (LOCK) {
             autoPrefs(ctx).edit().remove(KEY_HANDOFF).apply();
+        }
+    }
+
+    /* ─────────────────────────── Custom Emoji Packs ─────────────────────────── */
+
+    public static JSONArray listEmojiPacks(Context ctx) {
+        synchronized (LOCK) {
+            String raw = autoPrefs(ctx).getString(KEY_EMOJI_PACKS, "[]");
+            try {
+                return new JSONArray(raw);
+            } catch (JSONException e) {
+                return new JSONArray();
+            }
+        }
+    }
+
+    public static String extractPackName(String raw) {
+        if (raw == null) return "";
+        String s = raw.trim();
+        if (s.isEmpty()) return "";
+        // Strip query/fragment
+        int q = s.indexOf('?');
+        if (q >= 0) s = s.substring(0, q);
+        int h = s.indexOf('#');
+        if (h >= 0) s = s.substring(0, h);
+        while (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+        int slash = s.lastIndexOf('/');
+        if (slash >= 0) s = s.substring(slash + 1);
+        return s.trim();
+    }
+
+    public static JSONObject importEmojiPack(Context ctx, String rawInput) throws JSONException {
+        String packName = extractPackName(rawInput);
+        if (packName.isEmpty() || !packName.matches("^[A-Za-z0-9_]{1,64}$")) {
+            return errorJson("Invalid emoji pack link or name (expected t.me/addemoji/PackName)");
+        }
+
+        SharedPreferences sp = prefs(ctx);
+        String token = sp.getString("token", "");
+        if (token.isEmpty()) {
+            return errorJson("Bot token not configured in Settings");
+        }
+
+        try {
+            String url = TELEGRAM_BASE + "bot" + token + "/getStickerSet?name="
+                    + java.net.URLEncoder.encode(packName, "UTF-8");
+            HttpURLConnection conn = openConnectionWithProxy(ctx, url);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(20000);
+            conn.setRequestMethod("GET");
+
+            int code = conn.getResponseCode();
+            InputStream stream = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+            if (stream == null) {
+                conn.disconnect();
+                return errorJson("HTTP " + code);
+            }
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+            }
+            conn.disconnect();
+
+            JSONObject resp = new JSONObject(sb.toString());
+            if (!resp.optBoolean("ok", false)) {
+                return errorJson(resp.optString("description", "Failed to load emoji pack"));
+            }
+
+            JSONObject set = resp.getJSONObject("result");
+            JSONArray rawStickers = set.optJSONArray("stickers");
+            JSONArray emojis = new JSONArray();
+            if (rawStickers != null) {
+                for (int i = 0; i < rawStickers.length(); i++) {
+                    JSONObject st = rawStickers.optJSONObject(i);
+                    if (st == null) continue;
+                    String customId = st.optString("custom_emoji_id", "");
+                    if (customId.isEmpty()) continue;
+
+                    String fallback = st.optString("emoji", "⭐");
+                    boolean isAnimated = st.optBoolean("is_animated", false);
+                    boolean isVideo = st.optBoolean("is_video", false);
+                    String thumbFileId = "";
+                    JSONObject thumb = st.optJSONObject("thumbnail");
+                    if (thumb != null) {
+                        thumbFileId = thumb.optString("file_id", "");
+                    }
+                    if (thumbFileId.isEmpty() && !isAnimated && !isVideo) {
+                        thumbFileId = st.optString("file_id", "");
+                    }
+
+                    JSONObject item = new JSONObject();
+                    item.put("id", customId);
+                    item.put("emoji", fallback);
+                    item.put("thumbId", thumbFileId);
+                    item.put("isAnimated", isAnimated);
+                    item.put("isVideo", isVideo);
+                    emojis.put(item);
+                }
+            }
+
+            if (emojis.length() == 0) {
+                return errorJson("This pack does not contain custom emojis (use a t.me/addemoji/... link)");
+            }
+
+            JSONObject pack = new JSONObject();
+            pack.put("name", set.optString("name", packName));
+            pack.put("title", set.optString("title", packName));
+            pack.put("stickers", emojis);
+            pack.put("updatedAt", System.currentTimeMillis());
+
+            synchronized (LOCK) {
+                JSONArray existing = listEmojiPacks(ctx);
+                JSONArray next = new JSONArray();
+                next.put(pack);
+                String normName = pack.getString("name");
+                for (int i = 0; i < existing.length(); i++) {
+                    JSONObject p = existing.optJSONObject(i);
+                    if (p != null && !normName.equalsIgnoreCase(p.optString("name"))) {
+                        next.put(p);
+                    }
+                }
+                autoPrefs(ctx).edit().putString(KEY_EMOJI_PACKS, next.toString()).apply();
+            }
+
+            JSONObject out = new JSONObject();
+            out.put("ok", true);
+            out.put("pack", pack);
+            return out;
+        } catch (Exception e) {
+            return errorJson(e.getMessage() != null ? e.getMessage() : "Network error");
+        }
+    }
+
+    public static boolean deleteEmojiPack(Context ctx, String name) throws JSONException {
+        synchronized (LOCK) {
+            JSONArray existing = listEmojiPacks(ctx);
+            JSONArray next = new JSONArray();
+            boolean removed = false;
+            for (int i = 0; i < existing.length(); i++) {
+                JSONObject p = existing.optJSONObject(i);
+                if (p != null && name.equalsIgnoreCase(p.optString("name"))) {
+                    removed = true;
+                } else {
+                    next.put(existing.get(i));
+                }
+            }
+            if (removed) autoPrefs(ctx).edit().putString(KEY_EMOJI_PACKS, next.toString()).apply();
+            return removed;
         }
     }
 

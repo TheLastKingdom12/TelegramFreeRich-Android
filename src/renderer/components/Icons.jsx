@@ -452,6 +452,15 @@ export const RestoreIcon = () => (
   </svg>
 );
 
+export const EmojiIcon = (p) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8.5 14.2c.8 1.5 2 2.3 3.5 2.3s2.7-.8 3.5-2.3" />
+    <circle cx="9" cy="9.8" r="1" fill="currentColor" stroke="none" />
+    <circle cx="15" cy="9.8" r="1" fill="currentColor" stroke="none" />
+  </Svg>
+);
+
 export const CloseIcon = () => (
   <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true" focusable="false">
     <path d="M1.3 1.3l8.4 8.4M9.7 1.3 1.3 9.7" stroke="currentColor" strokeWidth="1.1" fill="none" />

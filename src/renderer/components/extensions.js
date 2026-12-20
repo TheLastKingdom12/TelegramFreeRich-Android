@@ -11,7 +11,11 @@
 import { Extension, Mark, Node, mergeAttributes } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { mediaKindForUrl } from '../lib/editor-actions.js';
-import { resolveMediaPreviewSrc, safeMediaUrl } from '../../shared/html-serializer.js';
+import {
+  resolveEmojiThumbSrc,
+  resolveMediaPreviewSrc,
+  safeMediaUrl,
+} from '../../shared/html-serializer.js';
 
 /* ─────────────────────── Gallery node view helpers ─────────────────────── */
 
@@ -841,6 +845,84 @@ export const DocumentBlock = Node.create({
   addCommands() {
     return {
       setDocumentBlock:
+        (attrs) =>
+        ({ commands }) =>
+          commands.insertContent({ type: this.name, attrs }),
+    };
+  },
+});
+
+/** Bot API 10.1–10.5 Telegram Premium custom emoji (`<tg-emoji>`). */
+export const CustomEmoji = Node.create({
+  name: 'customEmoji',
+  group: 'inline',
+  inline: true,
+  atom: true,
+  selectable: true,
+
+  addAttributes() {
+    return {
+      emojiId: {
+        default: '',
+        parseHTML: (el) =>
+          (el.getAttribute('data-custom-emoji') || el.getAttribute('emoji-id') || '').trim(),
+        renderHTML: (attrs) => (attrs.emojiId ? { 'data-custom-emoji': attrs.emojiId } : {}),
+      },
+      emoji: {
+        default: '⭐',
+        parseHTML: (el) => el.textContent || '⭐',
+        renderHTML: () => ({}),
+      },
+      thumbId: {
+        default: '',
+        parseHTML: (el) => (el.getAttribute('data-thumb-id') || '').trim(),
+        renderHTML: (attrs) => (attrs.thumbId ? { 'data-thumb-id': attrs.thumbId } : {}),
+      },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'span[data-custom-emoji]' }, { tag: 'tg-emoji[emoji-id]' }];
+  },
+
+  renderHTML({ node, HTMLAttributes }) {
+    return [
+      'span',
+      mergeAttributes(HTMLAttributes, { class: 'tg-custom-emoji' }),
+      node.attrs.emoji || '⭐',
+    ];
+  },
+
+  addNodeView() {
+    return ({ node }) => {
+      const span = document.createElement('span');
+      span.className = 'tg-custom-emoji';
+      if (node.attrs.emojiId) span.setAttribute('data-custom-emoji', node.attrs.emojiId);
+      if (node.attrs.thumbId) span.setAttribute('data-thumb-id', node.attrs.thumbId);
+      span.title = node.attrs.emoji || '';
+
+      const fallback = node.attrs.emoji || '⭐';
+      const src = resolveEmojiThumbSrc(node.attrs.thumbId);
+      if (src) {
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = fallback;
+        img.draggable = false;
+        img.addEventListener('error', () => {
+          span.textContent = fallback;
+        });
+        span.appendChild(img);
+      } else {
+        span.textContent = fallback;
+      }
+
+      return { dom: span };
+    };
+  },
+
+  addCommands() {
+    return {
+      insertCustomEmoji:
         (attrs) =>
         ({ commands }) =>
           commands.insertContent({ type: this.name, attrs }),
