@@ -231,6 +231,7 @@ export function serializeEditorHtml(editorHtml, options = {}) {
     checklist: [],
     inlineChecklist: !!options.inlineChecklist,
     isRtl: !!options.isRtl,
+    nested: 0,
   };
   const html = root ? childrenToHtml(root, state) : '';
   const text = root ? root.textContent || '' : '';
@@ -331,10 +332,16 @@ function nodeToHtml(node, state, inlineOnly) {
       state.isRtl &&
       tag !== 'UL' &&
       tag !== 'OL' &&
-      detectBlockDir(source.textContent || '') === 'ltr' &&
-      !inner.startsWith('\u200E')
+      detectBlockDir(source.textContent || '') === 'ltr'
     ) {
-      inner = `\u200E${inner}`;
+      const ltrInner = `${inner.startsWith('\u200E') ? '' : '\u200E'}${inner}${inner.endsWith('\u200E') ? '' : '\u200E'}`;
+      // Telegram forces right-alignment on <p> when InputRichMessage.is_rtl=true;
+      // a borderless compact 1-cell table with align="left" is the only Rich HTML
+      // construct that actually aligns an LTR line (e.g. 🔥 @ChannelID) to the left.
+      if (tag === 'P' && state.nested === 0) {
+        return `<table compact><tr><td align="left">${ltrInner}</td></tr></table>`;
+      }
+      inner = ltrInner;
     }
     const name = BLOCK_MAP[tag];
     const start = tag === 'OL' && el.getAttribute('start') ? ` start="${escapeAttr(el.getAttribute('start'))}"` : '';
@@ -348,7 +355,9 @@ function nodeToHtml(node, state, inlineOnly) {
 
   if (tag === 'BLOCKQUOTE') {
     state.blocks += 1;
+    state.nested += 1;
     const inner = childrenToHtml(el, state);
+    state.nested -= 1;
     const credit = el.getAttribute('data-attribution');
     const cite = credit ? `<cite>${escapeText(credit)}</cite>` : '';
     // A pull quote is <aside> in the API dialect; Bot API 10.5 supports arbitrary rich blocks in expandable quotes.
@@ -376,10 +385,12 @@ function nodeToHtml(node, state, inlineOnly) {
       (summaryEl && summaryEl.textContent) || el.getAttribute('data-summary') || 'Details',
     );
     let inner = '';
+    state.nested += 1;
     for (const child of el.childNodes) {
       if (child === summaryEl) continue;
       inner += nodeToHtml(child, state, false);
     }
+    state.nested -= 1;
     return `<details open><summary>${summary}</summary>${inner}</details>`;
   }
 
