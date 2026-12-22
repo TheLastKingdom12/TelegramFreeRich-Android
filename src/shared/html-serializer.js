@@ -135,6 +135,24 @@ export function extractAttachedMedia(html) {
   return list;
 }
 
+const RTL_STRONG_RE = /[\u0590-\u08FF\u200F\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+const LTR_STRONG_RE = /[A-Za-z\u00C0-\u024F\u0370-\u052F\u200E]/;
+
+/**
+ * Detect natural reading direction ('ltr' | 'rtl' | null) from the first strong
+ * directional character, ignoring emojis, `@`, symbols, digits, and spaces.
+ * @param {string} text
+ * @returns {'ltr'|'rtl'|null}
+ */
+export function detectBlockDir(text) {
+  const str = String(text || '');
+  for (const ch of str) {
+    if (RTL_STRONG_RE.test(ch)) return 'rtl';
+    if (LTR_STRONG_RE.test(ch)) return 'ltr';
+  }
+  return null;
+}
+
 /**
  * Escape text for HTML output.
  * @param {string} text
@@ -212,6 +230,7 @@ export function serializeEditorHtml(editorHtml, options = {}) {
     media: 0,
     checklist: [],
     inlineChecklist: !!options.inlineChecklist,
+    isRtl: !!options.isRtl,
   };
   const html = root ? childrenToHtml(root, state) : '';
   const text = root ? root.textContent || '' : '';
@@ -306,8 +325,17 @@ function nodeToHtml(node, state, inlineOnly) {
     state.blocks += 1;
     // A list item holding a single paragraph reads better without the wrapper.
     const source = tag === 'LI' ? unwrapLoneParagraph(el) : el;
-    const inner = childrenToHtml(source, state);
+    let inner = childrenToHtml(source, state);
     if (!inner.trim() && tag !== 'LI') return '';
+    if (
+      state.isRtl &&
+      tag !== 'UL' &&
+      tag !== 'OL' &&
+      detectBlockDir(source.textContent || '') === 'ltr' &&
+      !inner.startsWith('\u200E')
+    ) {
+      inner = `\u200E${inner}`;
+    }
     const name = BLOCK_MAP[tag];
     const start = tag === 'OL' && el.getAttribute('start') ? ` start="${escapeAttr(el.getAttribute('start'))}"` : '';
     return `<${name}${start}>${inner}</${name}>`;

@@ -28,6 +28,7 @@ import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
 
 import {
+  AutoBidi,
   ButtonRow,
   CustomEmoji,
   Details,
@@ -123,6 +124,7 @@ export default function useTfrEditor({ placeholder, onUpdate, t, initialContent 
       CustomEmoji,
       TimeEntity,
       ThinkingBlock,
+      AutoBidi,
       TrailingParagraph,
     ],
     content: initialContent,

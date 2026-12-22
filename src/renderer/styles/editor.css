@@ -27,9 +27,20 @@
 .tfr-editor h4,
 .tfr-editor h5,
 .tfr-editor h6,
+.tfr-editor footer,
 .tfr-editor li {
   unicode-bidi: plaintext;
   text-align: start;
+}
+
+.tfr-editor [dir='ltr'] {
+  direction: ltr;
+  text-align: left;
+}
+
+.tfr-editor [dir='rtl'] {
+  direction: rtl;
+  text-align: right;
 }
 
 /* Placeholder (Placeholder extension) */

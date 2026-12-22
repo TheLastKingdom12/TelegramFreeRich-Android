@@ -69,9 +69,20 @@
 .bubble h4,
 .bubble h5,
 .bubble h6,
+.bubble footer,
 .bubble li {
   unicode-bidi: plaintext;
   text-align: start;
+}
+
+.bubble [dir='ltr'] {
+  direction: ltr;
+  text-align: left;
+}
+
+.bubble [dir='rtl'] {
+  direction: rtl;
+  text-align: right;
 }
 
 .bubble h1 {

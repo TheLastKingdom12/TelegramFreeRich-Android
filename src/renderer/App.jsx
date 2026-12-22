@@ -197,7 +197,7 @@ function Shell({ lang, onLangChange }) {
       // is used exactly when both of those hold.
       const businessId = settings.businessConnectionId || '';
       const asChecklist = !!businessId && isPrivateChatId(settings.chatId);
-      const message = serializeEditorHtml(html, { inlineChecklist: !asChecklist });
+      const message = serializeEditorHtml(html, { inlineChecklist: !asChecklist, isRtl });
       const limits = checkLimits(message);
       if (!limits.ok) {
         notify(`toast.limit.${limits.reason}`, 'error');

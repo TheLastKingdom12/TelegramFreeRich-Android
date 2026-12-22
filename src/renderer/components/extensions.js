@@ -10,8 +10,10 @@
 
 import { Extension, Mark, Node, mergeAttributes } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { mediaKindForUrl } from '../lib/editor-actions.js';
 import {
+  detectBlockDir,
   resolveEmojiThumbSrc,
   resolveMediaPreviewSrc,
   safeMediaUrl,
@@ -1083,6 +1085,39 @@ export const TableEnhancements = Extension.create({
         ({ commands }) =>
           commands.setCellAttribute('valign', valign),
     };
+  },
+});
+
+const AUTO_BIDI_BLOCKS = new Set(['paragraph', 'heading', 'footer', 'listItem']);
+
+/**
+ * Automatically sets `dir="ltr"` or `dir="rtl"` per block based on the first
+ * strong directional character (ignoring emojis, `@`, symbols, and spaces),
+ * so English / `@ChannelID` lines (with or without custom emojis) always align
+ * LTR even inside an RTL message.
+ */
+export const AutoBidi = Extension.create({
+  name: 'autoBidi',
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey('autoBidi'),
+        props: {
+          decorations(state) {
+            const decos = [];
+            state.doc.descendants((node, pos) => {
+              if (!AUTO_BIDI_BLOCKS.has(node.type.name)) return;
+              const dir = detectBlockDir(node.textContent);
+              if (dir) {
+                decos.push(Decoration.node(pos, pos + node.nodeSize, { dir }));
+              }
+            });
+            return DecorationSet.create(state.doc, decos);
+          },
+        },
+      }),
+    ];
   },
 });
 

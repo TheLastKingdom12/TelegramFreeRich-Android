@@ -10,7 +10,11 @@
 import { useMemo, useState } from 'react';
 import { BlockType, InlineType } from '../../shared/block-types.js';
 import { parseAllBlocks } from '../../shared/block-parser.js';
-import { resolveEmojiThumbSrc, resolveMediaPreviewSrc } from '../../shared/html-serializer.js';
+import {
+  detectBlockDir,
+  resolveEmojiThumbSrc,
+  resolveMediaPreviewSrc,
+} from '../../shared/html-serializer.js';
 import { CloseIcon } from './Icons.jsx';
 import { useI18n } from '../i18n/index.js';
 import { mediaKindForUrl } from '../lib/editor-actions.js';
@@ -213,6 +217,14 @@ function renderText(block) {
   return block.text || '';
 }
 
+function blockDir(block) {
+  const text =
+    Array.isArray(block.inline) && block.inline.length > 0
+      ? block.inline.map((seg) => seg.text || '').join('')
+      : block.text || '';
+  return detectBlockDir(text) || undefined;
+}
+
 /**
  * Render a single Block State entry.
  * @param {object} block
@@ -224,11 +236,19 @@ function renderBlock(block, index) {
 
   switch (block.type) {
     case BlockType.PARAGRAPH:
-      return <p key={key}>{renderText(block)}</p>;
+      return (
+        <p key={key} dir={blockDir(block)}>
+          {renderText(block)}
+        </p>
+      );
 
     case BlockType.HEADING: {
       const Tag = `h${Math.min(Math.max(block.level || 2, 1), 6)}`;
-      return <Tag key={key}>{renderText(block)}</Tag>;
+      return (
+        <Tag key={key} dir={blockDir(block)}>
+          {renderText(block)}
+        </Tag>
+      );
     }
 
     case BlockType.BLOCKQUOTE:
@@ -314,7 +334,11 @@ function renderBlock(block, index) {
       );
 
     case BlockType.FOOTER:
-      return <footer key={key}>{renderText(block)}</footer>;
+      return (
+        <footer key={key} dir={blockDir(block)}>
+          {renderText(block)}
+        </footer>
+      );
 
     case BlockType.MATH_BLOCK:
       return (
