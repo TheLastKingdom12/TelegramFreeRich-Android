@@ -336,10 +336,10 @@ function nodeToHtml(node, state, inlineOnly) {
     ) {
       const ltrInner = `${inner.startsWith('\u200E') ? '' : '\u200E'}${inner}${inner.endsWith('\u200E') ? '' : '\u200E'}`;
       // Telegram forces right-alignment on <p> when InputRichMessage.is_rtl=true;
-      // a borderless compact 1-cell table with align="left" is the only Rich HTML
-      // construct that actually aligns an LTR line (e.g. 🔥 @ChannelID) to the left.
+      // a borderless 1-cell table (without `compact`, so font & emoji stay full-size)
+      // with align="left" is the only Rich HTML construct that aligns an LTR line left.
       if (tag === 'P' && state.nested === 0) {
-        return `<table compact><tr><td align="left">${ltrInner}</td></tr></table>`;
+        return `<table><tr><td align="left">${ltrInner}</td></tr></table>`;
       }
       inner = ltrInner;
     }
