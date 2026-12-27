@@ -259,7 +259,8 @@ function childrenToHtml(parent, state, inlineOnly = false) {
   const flushLtr = () => {
     if (ltrBuffer.length === 0) return;
     state.blocks += 1;
-    out += `<table><tr><td align="left">${ltrBuffer.join('\n')}</td></tr></table>`;
+    const rows = ltrBuffer.map((line) => `<tr><td align="left">${line}</td></tr>`).join('');
+    out += `<table>${rows}</table>`;
     ltrBuffer = [];
   };
 
