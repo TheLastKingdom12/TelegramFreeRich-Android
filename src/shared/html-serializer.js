@@ -254,7 +254,44 @@ export function serializeEditorHtml(editorHtml, options = {}) {
  */
 function childrenToHtml(parent, state, inlineOnly = false) {
   let out = '';
-  for (const node of parent.childNodes) out += nodeToHtml(node, state, inlineOnly);
+  let ltrBuffer = [];
+
+  const flushLtr = () => {
+    if (ltrBuffer.length === 0) return;
+    state.blocks += 1;
+    out += `<table><tr><td align="left">${ltrBuffer.join('\n')}</td></tr></table>`;
+    ltrBuffer = [];
+  };
+
+  for (const node of parent.childNodes) {
+    // Merge consecutive top-level LTR paragraphs inside an RTL message into a
+    // single borderless left-aligned cell so there is no extra vertical gap.
+    if (
+      !inlineOnly &&
+      state.isRtl &&
+      state.nested === 0 &&
+      node.nodeType === 1 &&
+      /** @type {Element} */ (node).tagName === 'P' &&
+      detectBlockDir(node.textContent || '') === 'ltr'
+    ) {
+      const inner = childrenToHtml(/** @type {Element} */ (node), state, true);
+      if (inner.trim()) {
+        const ltrInner = `${inner.startsWith('\u200E') ? '' : '\u200E'}${inner}${inner.endsWith('\u200E') ? '' : '\u200E'}`;
+        ltrBuffer.push(ltrInner);
+      }
+      continue;
+    }
+
+    // Ignore pure whitespace text nodes between consecutive LTR paragraphs
+    if (ltrBuffer.length > 0 && node.nodeType === 3 && !(node.nodeValue || '').trim()) {
+      continue;
+    }
+
+    flushLtr();
+    out += nodeToHtml(node, state, inlineOnly);
+  }
+
+  flushLtr();
   return out;
 }
 
@@ -334,14 +371,7 @@ function nodeToHtml(node, state, inlineOnly) {
       tag !== 'OL' &&
       detectBlockDir(source.textContent || '') === 'ltr'
     ) {
-      const ltrInner = `${inner.startsWith('\u200E') ? '' : '\u200E'}${inner}${inner.endsWith('\u200E') ? '' : '\u200E'}`;
-      // Telegram forces right-alignment on <p> when InputRichMessage.is_rtl=true;
-      // a borderless 1-cell table (without `compact`, so font & emoji stay full-size)
-      // with align="left" is the only Rich HTML construct that aligns an LTR line left.
-      if (tag === 'P' && state.nested === 0) {
-        return `<table><tr><td align="left">${ltrInner}</td></tr></table>`;
-      }
-      inner = ltrInner;
+      inner = `${inner.startsWith('\u200E') ? '' : '\u200E'}${inner}${inner.endsWith('\u200E') ? '' : '\u200E'}`;
     }
     const name = BLOCK_MAP[tag];
     const start = tag === 'OL' && el.getAttribute('start') ? ` start="${escapeAttr(el.getAttribute('start'))}"` : '';
